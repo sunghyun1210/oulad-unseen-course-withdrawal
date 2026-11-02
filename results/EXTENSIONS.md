@@ -80,3 +80,7 @@ At d = 56 adding `mean_days_early` (+0.007) or `n_due` (+0.006) from A helps the
 LR, B - A at d = 28: B better in 15/22 offerings (Wilcoxon p = 0.028) but 4/7 courses; course-bootstrap interval -0.002 to 0.033; sign-flip p = 0.31.
 LightGBM, A, mixed - unseen gap at d = 56: positive in 7/7 courses (mean 0.021, interval 0.010-0.034, sign-flip p = 0.016).
 Averaging per-fold AUCs instead of pooling the five mixed folds changes macro AUC by at most 0.003 (`mixed_fold_vs_pooled.csv`).
+
+## 9. Compression across seeds (`ext_compress_summary.csv`)
+C, PCA (k=50) and PPCA (k=50) with seeds 1-3 plus seed 42, d = 14, 28, 56, LR and LightGBM. All stay below A in every seed.
+Mean difference to A (unseen): PPCA -0.031 to -0.068, PCA -0.023 to -0.067, C -0.014 to -0.079. The least negative PPCA - A in any seed is -0.024 (LightGBM, d = 14).

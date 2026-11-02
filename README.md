@@ -3,6 +3,13 @@
 Question: which feature representation (summary, course-relative, click matrix, PCA/PPCA-compressed) lets an
 early-warning model for withdrawal transfer to a course it has never seen?
 
+## Data and attribution
+The Open University Learning Analytics Dataset (OULAD; Kuzilek, Hlosta & Zdrahal, 2017, Scientific Data 4:170171) is released under CC BY 4.0
+and is **not** included in this repository. Download it from https://archive.ics.uci.edu/dataset/349 and unpack it into
+`open+university+learning+analytics+dataset/` next to `src/`. The baseline and replication follow Lim (2026), *Student-Disjoint Cross-Module
+Benchmarking for Calibrated Early Warning in Online Learning*, IJACSA 17(9). Install the Python packages with `pip install -r requirements.txt`.
+Generated caches (`cache/`) are rebuilt by `s01_setup.py` and `s03_features.py`.
+
 ## Layout
 | Path | What it is |
 | --- | --- |
@@ -47,5 +54,5 @@ Five seeds (A and B only, LR/LightGBM/RF), extra cutoffs d = 7 and 42, a fixed-c
 (C, D) still come from the single-seed main run at d = 0, 14, 28, 56.
 
 ## Known limitations
-7 courses from one institution; reduced tuning budget; main run uses one seed (extensions repeat A/B with five); compression (C, D) not evaluated at d = 7, 42; PPCA truncation is an approximation; the Lim (2026)
+7 courses from one institution; reduced tuning budget; main run uses one seed (extensions repeat A/B with five); compression (C, D) is repeated with four seeds only at d = 14, 28, 56 (LR and LightGBM); PPCA truncation is an approximation; the Lim (2026)
 replication matches the mixed AUROC but not exactly the unseen AUROC or the PR-AUC finding.

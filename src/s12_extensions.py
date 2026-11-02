@@ -77,6 +77,27 @@ def seeds_job(d, setting, fold_i, seed):
     return out.name
 
 
+# ------------------------------------------------------------------------------ compression seeds
+def compress_job(d, setting, fold_i, seed):
+    out = EXT / f"compress_d{d}_{setting}_{fold_i}_s{seed}.parquet"
+    if out.exists():
+        return out.name
+    meta, f, C = ek.load(d)
+    splits = ek.mixed_splits(meta, seed=seed) if setting == "mixed" else ek.unseen_splits(meta)
+    tr, te, fold = splits[fold_i]
+    y = meta.withdrawn.values
+    inner = {"module": meta.code_module.values[tr], "student": meta.id_student.values[tr]}
+    reps = ek.representations(f, C, meta, tr, te)
+    rows = []
+    for rep in ("C", "D_pca_k50", "D_ppca_k50"):
+        Xtr, Xte, _ = reps[rep]
+        for model in ("LR", "LGBM"):
+            p_raw, p_cal, thr, info = ek.tune_fit_predict(model, Xtr, y[tr], inner, Xte, setting, rng_seed=seed)
+            rows.append(_rows(meta, te, d, setting, fold, seed, rep, model, p_raw, p_cal))
+    pd.concat(rows).to_parquet(out)
+    return out.name
+
+
 # ------------------------------------------------------------------------------ regularisation
 def regular_job(d, setting, fold_i):
     out = EXT / f"regular_d{d}_{setting}_{fold_i}.parquet"
@@ -148,6 +169,9 @@ if __name__ == "__main__":
         jobs = [(d, s, i, sd) for d in (0, 14, 28, 56) for sd in SEEDS for s, n in (("mixed", 5), ("unseen", 7)) for i in range(n)]
         jobs += [(d, s, i, sd) for d in (7, 42) for sd in [42] + SEEDS for s, n in (("mixed", 5), ("unseen", 7)) for i in range(n)]
         fn = seeds_job
+    elif mode == "compress":
+        jobs = [(d, s, i, sd) for d in (14, 28, 56) for sd in (1, 2, 3) for s, n in (("mixed", 5), ("unseen", 7)) for i in range(n)]
+        fn = compress_job
     elif mode == "regular":
         jobs = [(d, s, i) for d in (28, 56) for s, n in (("mixed", 5), ("unseen", 7)) for i in range(n)]
         fn = regular_job

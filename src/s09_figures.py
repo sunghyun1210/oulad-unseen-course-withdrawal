@@ -22,8 +22,8 @@ COL = {"A": "#1f77b4", "B": "#d62728", "C": "#7f7f7f", "pca": "#2ca02c", "ppca":
 
 # 1. macro unseen AUC by representation (best of LR / LGBM) at each cutoff -------------------
 reps = ["reg_only", "clicks_only", "A", "B", "C", "D_pca_k50", "D_ppca_k50"]
-fig, axs = plt.subplots(1, 4, figsize=(13, 3.2), sharey=True)
-for ax, d in zip(axs, (0, 14, 28, 56)):
+fig, axs = plt.subplots(1, 6, figsize=(18, 3.2), sharey=True)
+for ax, d in zip(axs, (0, 7, 14, 28, 42, 56)):
     u = mac[(mac.d == d) & (mac.setting == "unseen") & mac.rep.isin(reps)]
     best = u.groupby("rep").roc_auc.max().reindex(reps)
     ax.bar(range(len(reps)), best.values, color=[COL.get(r.split("_")[0] if r.startswith("D") else r, "#aaa") for r in reps])

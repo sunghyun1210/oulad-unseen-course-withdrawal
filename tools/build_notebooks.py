@@ -288,5 +288,8 @@ a[a.kind.isin(["drop", "add"])].pivot_table(index=["kind", "variant"], columns=[
     code("""c = pd.read_csv(RESULTS / "course_level_tests.csv")
 c[c.contrast == "B - A (unseen)"][["d", "model", "offerings_positive", "courses_positive", "mean_diff_course", "course_boot_lo", "course_boot_hi", "signflip_p_courses", "wilcoxon_p_offerings"]].round(3)"""),
     md("**Reading**: for logistic regression at d = 28, B beats A in 15 of 22 offerings but only 4 of 7 courses, and the course-level interval includes 0. The B advantage is suggestive, not established."),
+    md("## 9. Compression across seeds (C, PCA k=50, PPCA k=50 minus A, unseen courses)"),
+    code("""pd.read_csv(RESULTS / "ext_compress_summary.csv").dropna().round(3)"""),
+    md("**Reading**: every compressed representation is below A at every cutoff in every seed. The least negative PPCA - A in any seed is -0.024."),
 ])
 print("notebooks written to", OUT)

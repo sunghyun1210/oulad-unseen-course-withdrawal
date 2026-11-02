@@ -105,3 +105,23 @@ axs[0].set_ylabel("per-course mean AUC difference")
 axs[0].legend(fontsize=7)
 fig.tight_layout()
 fig.savefig(RESULTS / "figures" / "fig8_seed_robustness.png", dpi=130)
+
+# ---------------------------------------------------------------- compression: seeds 1-3 plus the original seed 42
+if list(EXT.glob("compress_*.parquet")):
+    cp = read("compress").drop(columns="pres")
+    b2 = pd.read_parquet(CACHE / "all_runs.parquet", columns=["d", "setting", "fold", "rep", "model", "eid", "module", "y", "p_raw", "p_cal"])
+    b2 = b2[b2.rep.isin(["C", "D_pca_k50", "D_ppca_k50"]) & b2.model.isin(["LR", "LGBM"]) & b2.d.isin([14, 28, 56])].assign(seed=42)
+    cp = pd.concat([cp, b2], ignore_index=True)
+    rows = [{"d": d, "setting": st, "seed": sd, "rep": rp, "model": md, "macro_auc": macro_auc(g), "n": len(g)}
+            for (d, st, sd, rp, md), g in cp.groupby(["d", "setting", "seed", "rep", "model"])]
+    cps = pd.DataFrame(rows)
+    cps.to_csv(RESULTS / "ext_compress_per_seed.csv", index=False)
+    au = per_seed[(per_seed.setting == "unseen") & per_seed.rep.isin(["A", "B"]) & per_seed.model.isin(["LR", "LGBM"])]
+    both = pd.concat([cps[cps.setting == "unseen"], au]).pivot_table(index=["d", "model", "seed"], columns="rep", values="macro_auc").reset_index()
+    for r_ in ("C", "D_pca_k50", "D_ppca_k50"):
+        both[f"{r_} - A"] = both[r_] - both["A"]
+    g3 = both.groupby(["d", "model"]).agg(n_seeds=("seed", "nunique"), **{f"{r_} - A (mean)": (f"{r_} - A", "mean") for r_ in ("C", "D_pca_k50", "D_ppca_k50")},
+                                          worst_D_ppca_minus_A=("D_ppca_k50 - A", "max")).reset_index()
+    g3.to_csv(RESULTS / "ext_compress_summary.csv", index=False)
+    print("\n=== compression vs A on unseen courses, over seeds (worst = least negative seed for PPCA k=50) ===")
+    print(g3.round(3).to_string(index=False))
