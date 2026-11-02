@@ -121,13 +121,13 @@ def representations(f, C, meta, tr, te, with_d=True):
 
 
 # ------------------------------------------------------------------------- models + tuning
-def _make(model, params, spw):
+def _make(model, params, spw, seed=SEED):
     if model == "LR":
         return make_pipeline(StandardScaler(), LogisticRegression(C=params["C"], class_weight="balanced", max_iter=300))
     if model == "RF":
         return RandomForestClassifier(n_estimators=100, max_features="sqrt", class_weight="balanced_subsample",
-                                      n_jobs=1, random_state=SEED, **params)
-    return LGBMClassifier(objective="binary", scale_pos_weight=spw, n_jobs=1, random_state=SEED, verbose=-1,
+                                      n_jobs=1, random_state=seed, **params)
+    return LGBMClassifier(objective="binary", scale_pos_weight=spw, n_jobs=1, random_state=seed, verbose=-1,
                           force_row_wise=True, **params)
 
 
@@ -149,7 +149,7 @@ def tune_fit_predict(model, Xtr, ytr, gtr_inner, Xte, setting, rng_seed=SEED):
     spw = (ytr == 0).sum() / max((ytr == 1).sum(), 1)
     n_trials = {"LR": 4, "RF": 3, "LGBM": 4}[model]
     if setting == "unseen":  # inner folds are whole courses
-        splits = list(GroupKFold(n_splits=3).split(Xtr, ytr, groups=gtr_inner["module"]))
+        splits = list(GroupKFold(n_splits=min(3, len(set(gtr_inner["module"])))).split(Xtr, ytr, groups=gtr_inner["module"]))
     else:
         splits = list(StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=rng_seed)
                       .split(Xtr, ytr, groups=gtr_inner["student"]))
@@ -158,14 +158,14 @@ def tune_fit_predict(model, Xtr, ytr, gtr_inner, Xte, setting, rng_seed=SEED):
         oof = np.zeros(len(ytr))
         aps = []
         for a, b in splits:
-            m = _make(model, params, spw).fit(Xtr[a], ytr[a])
+            m = _make(model, params, spw, rng_seed).fit(Xtr[a], ytr[a])
             oof[b] = m.predict_proba(Xtr[b])[:, 1]
             aps.append(average_precision_score(ytr[b], oof[b]))
         if np.mean(aps) > best[0]:
             best = (np.mean(aps), params, oof)
     _, params, oof = best
     t = time.time()
-    final = _make(model, params, spw).fit(Xtr, ytr)
+    final = _make(model, params, spw, rng_seed).fit(Xtr, ytr)
     fit_s = time.time() - t
     t = time.time()
     p_raw = final.predict_proba(Xte)[:, 1]

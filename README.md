@@ -41,6 +41,11 @@ early-warning model for withdrawal transfer to a course it has never seen?
 - PCA: fixed k = 10/20/50/100 and 90/95/99% variance. PPCA: fixed k only (fitted once at k=100 and truncated).
 - Primary metric: mean over held-out courses of per-course AUC (pooled AUC is inflated by between-course base-rate differences).
 
+## Robustness extensions (results/EXTENSIONS.md)
+Five seeds (A and B only, LR/LightGBM/RF), extra cutoffs d = 7 and 42, a fixed-capacity sweep, and a past-only
+(time-ordered) training variant. The extensions use only representations A and B, so the compression results
+(C, D) still come from the single-seed main run at d = 0, 14, 28, 56.
+
 ## Known limitations
-7 courses from one institution; reduced tuning budget; PPCA truncation is an approximation; the Lim (2026)
+7 courses from one institution; reduced tuning budget; main run uses one seed (extensions repeat A/B with five); compression (C, D) not evaluated at d = 7, 42; PPCA truncation is an approximation; the Lim (2026)
 replication matches the mixed AUROC but not exactly the unseen AUROC or the PR-AUC finding.
