@@ -56,3 +56,12 @@ data exists for 2013B).
 (Entries are past-only minus leave-one-course-out AUC.) Past-only is lower in 13-17 of 19 folds, so the main results are
 mildly optimistic, by about 0.005-0.035 AUC. Caveat: the past-only training sets are also smaller, so part of the drop is
 less data rather than time order.
+
+## 4. Compression at the new cutoffs (full pipeline, seed 42)
+Unseen-course macro AUC, LR / LightGBM: d = 7: A 0.621 / 0.602, PCA k=50 0.587 / 0.586, PPCA k=50 0.586 / 0.588, C 0.579 / 0.589.
+d = 42: A 0.627 / 0.625, PCA 0.575 / 0.572, PPCA 0.568 / 0.558, C 0.551 / 0.576. Compression stays below A.
+
+## 5. Negative control
+Training labels shuffled (3 shuffles per course), LR, d = 28, unseen: mean AUC 0.494 (A) and 0.493 (B); per-course means 0.45-0.58.
+Individual courses can deviate from 0.5 because a random weight vector can align with real feature-label structure; the mean is at chance.
+See `sanity_shuffled_labels.csv`; figure `figures/fig8_seed_robustness.png` plots the seed results.

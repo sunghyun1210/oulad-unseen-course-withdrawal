@@ -83,3 +83,25 @@ ts = tp.groupby(["d", "rep", "model"]).agg(n_folds=("fold", "count"), auc_past_o
 ts.to_csv(RESULTS / "ext_temporal_summary.csv", index=False)
 print("\n=== past-only vs leave-one-course-out on identical test rows (mean over folds) ===")
 print(ts.round(3).to_string(index=False))
+
+# ---------------------------------------------------------------- figure: seed robustness
+import matplotlib  # noqa: E402
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+fig, axs = plt.subplots(1, 2, figsize=(10, 3.4))
+for model, c in (("LR", "#1f77b4"), ("LGBM", "#d62728"), ("RF", "#2ca02c")):
+    x = u[u.model == model].groupby("d").B_minus_A.agg(["mean", "min", "max"])
+    axs[0].errorbar(x.index, x["mean"], yerr=[x["mean"] - x["min"], x["max"] - x["mean"]], marker="o", color=c, label=model, capsize=3)
+    y = w[(w.model == model) & (w.rep == "B")].groupby("d").gap.agg(["mean", "min", "max"])
+    axs[1].errorbar(y.index, y["mean"], yerr=[y["mean"] - y["min"], y["max"] - y["mean"]], marker="s", color=c, label=model, capsize=3)
+axs[0].axhline(0, color="k", lw=0.6, ls=":")
+axs[0].set_title("B - A, unseen courses (mean, min-max over 5 seeds)")
+axs[1].set_title("B: mixed - unseen gap (mean, min-max over 5 seeds)")
+for a in axs:
+    a.set_xlabel("cutoff d (days)")
+axs[0].set_ylabel("per-course mean AUC difference")
+axs[0].legend(fontsize=7)
+fig.tight_layout()
+fig.savefig(RESULTS / "figures" / "fig8_seed_robustness.png", dpi=130)

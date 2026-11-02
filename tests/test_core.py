@@ -134,3 +134,17 @@ def test_platt_does_not_change_ranking():
     cal = ek.platt(p, y)
     q = cal(p)
     assert (np.argsort(p) == np.argsort(q)).mean() > 0.999
+
+
+# ---------------------------------------------------------------- time-ordered (past-only) split used by s12
+def test_past_only_split_uses_only_earlier_presentations_and_other_courses():
+    from s12_extensions import PRES_ORDER, temporal_tasks
+    meta, _, _ = ek.load(28)
+    meta = meta.assign(pidx=meta.code_presentation.map(PRES_ORDER))
+    tasks = temporal_tasks(28)
+    assert tasks and ("BBB", "2013B") not in tasks  # nothing precedes the first presentation
+    for mod, p in tasks:
+        te = meta[(meta.code_module == mod) & (meta.code_presentation == p)]
+        tr = meta[(meta.code_module != mod) & (meta.pidx < PRES_ORDER[p]) & ~meta.id_student.isin(set(te.id_student))]
+        assert (tr.pidx < PRES_ORDER[p]).all() and mod not in set(tr.code_module)
+        assert not set(tr.id_student) & set(te.id_student)

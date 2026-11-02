@@ -247,10 +247,34 @@ h[h.rep == "B"].pivot(index="module", columns="horizon", values="auc_vs_stayers"
     code("""pd.read_csv(RESULTS / "error_ggg_profile.csv", index_col=0).round(2)"""),
     md("""## Conclusions
 1. The gap reported by pooled metrics is mostly an artifact; per course, LR transfers to a new course with almost no loss.
-2. Course-relative features (B) are best, especially for courses with a late assessment schedule.
+2. Course-relative features (B) help logistic regression most, especially for courses with a late assessment schedule. For tree models the benefit holds only up to d = 28 (notebook 06).
 3. Compressing the click matrix (PCA, PPCA) gave no benefit in accuracy or time.
 4. Courses such as GGG, where leaving is not visible in activity data, remain a limit of this approach.
 
-**Limitations**: 7 courses, one institution, reduced tuning budget, PPCA approximation, four cutoffs."""),
+**Limitations**: 7 courses, one institution, reduced tuning budget, PPCA approximation, single seed in the main run (notebook 06 repeats A and B with five)."""),
+])
+
+nb("06_robustness.ipynb", [
+    md("""# 06. Robustness checks: seeds, extra cutoffs, model capacity, time order
+The main run used one seed. These checks were added afterwards (representations A and B only; d = 7 and 42 also include C and D). They are produced by `src/s12_extensions.py` and summarised by `src/s13_ext_summary.py`; this notebook only reads the result tables."""),
+    code(SETUP),
+    md("## 1. Five seeds: B - A on unseen courses. Each cell is the mean over five seeds; `seeds_B_wins` counts the seeds in which B is better."),
+    code("""pd.read_csv(RESULTS / "ext_seeds_B_minus_A.csv").round(3)"""),
+    md("**Reading**: for logistic regression B is better at every cutoff. For LightGBM and random forest B is better up to d = 28 but worse at d = 56 in every seed, so the benefit depends on the model."),
+    md("## 2. Five seeds: mixed - unseen gap"),
+    code("""g = pd.read_csv(RESULTS / "ext_seeds_summary.csv")
+g.pivot_table(index="d", columns=["rep", "model"], values="gap_mean").round(3)"""),
+    md("**Reading**: logistic regression loses almost nothing on a new course; the tree models lose 0.01-0.04 AUC from d = 28. The spread across seeds (column `gap_sd` in the table) is at most 0.011."),
+    md("## 3. Does the gap grow with model capacity? (fixed settings, no tuning, seed 42)"),
+    code("""pd.read_csv(RESULTS / "ext_regular_summary.csv").round(3)"""),
+    md("**Reading**: the smallest or shallowest setting has a smaller gap than the largest or deepest one in all eight comparisons, but the order is not monotone everywhere. One seed and no tuning, so this is descriptive."),
+    md("## 4. Past-only training versus leave-one-course-out (identical test rows)"),
+    code("""pd.read_csv(RESULTS / "ext_temporal_summary.csv").round(3)"""),
+    md("**Reading**: training only on strictly earlier presentations lowers AUC by about 0.005-0.035 in most folds, so the main results are mildly optimistic. The past-only training sets are smaller, so part of the drop is a data-size effect."),
+    md("## 5. Negative control: shuffled training labels"),
+    code("""r = pd.read_csv(RESULTS / "sanity_shuffled_labels.csv")
+print(r.groupby("rep").auc_shuffled.mean().round(3).to_dict())
+r.groupby(["rep", "module"]).auc_shuffled.mean().unstack().round(3)"""),
+    md("**Reading**: with shuffled labels the per-course AUC is about 0.5 (mean 0.49), as expected when nothing leaks from the held-out rows."),
 ])
 print("notebooks written to", OUT)
