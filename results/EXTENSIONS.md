@@ -37,8 +37,9 @@ already close to A (0.621); registration-only is 0.562.
 | 56 | A | 0.009 / 0.021 / 0.032 | 0.000 / 0.023 |
 | 56 | B | 0.018 / 0.038 / 0.033 | 0.011 / 0.045 |
 
-Lower-capacity models have smaller gaps in 7 of 8 comparisons (the exception is d = 28 A LightGBM, where the three sizes are
-within 0.004). This supports, but does not prove, the explanation that flexible models fit course-specific structure.
+The smallest/shallowest setting has a smaller gap than the largest/deepest one in all 8 comparisons, but the order is not
+monotone in every case (e.g. LightGBM mid > big at d = 56 B, small ~ big at d = 28 A).
+This supports, but does not prove, the explanation that flexible models fit course-specific structure.
 It is one seed and untuned, so treat it as descriptive.
 
 ## 3. Past-only (time-ordered) training
