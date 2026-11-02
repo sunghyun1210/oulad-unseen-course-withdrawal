@@ -143,11 +143,11 @@ def _grid(model, rng, n_trials):
     return [{k: v[rng.integers(len(v))] for k, v in sp.items()} for _ in range(n_trials)]
 
 
-def tune_fit_predict(model, Xtr, ytr, gtr_inner, Xte, setting, rng_seed=SEED):
+def tune_fit_predict(model, Xtr, ytr, gtr_inner, Xte, setting, rng_seed=SEED, n_trials=None):
     """Tune on the training rows only, return calibrated and raw test probabilities."""
     rng = np.random.default_rng(rng_seed)
     spw = (ytr == 0).sum() / max((ytr == 1).sum(), 1)
-    n_trials = {"LR": 4, "RF": 3, "LGBM": 4}[model]
+    n_trials = n_trials or {"LR": 4, "RF": 3, "LGBM": 4}[model]
     if setting == "unseen":  # inner folds are whole courses
         splits = list(GroupKFold(n_splits=min(3, len(set(gtr_inner["module"])))).split(Xtr, ytr, groups=gtr_inner["module"]))
     else:

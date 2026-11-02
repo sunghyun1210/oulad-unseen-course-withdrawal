@@ -65,3 +65,18 @@ d = 42: A 0.627 / 0.625, PCA 0.575 / 0.572, PPCA 0.568 / 0.558, C 0.551 / 0.576.
 Training labels shuffled (3 shuffles per course), LR, d = 28, unseen: mean AUC 0.494 (A) and 0.493 (B); per-course means 0.45-0.58.
 Individual courses can deviate from 0.5 because a random weight vector can align with real feature-label structure; the mean is at chance.
 See `sanity_shuffled_labels.csv`; figure `figures/fig8_seed_robustness.png` plots the seed results.
+
+## 6. Larger tuning budget (LightGBM 25, RF 12 configurations; seed 42)
+Unseen macro AUC changes by at most 0.009 (largest: LightGBM A at d = 14, +0.009). Gaps are unchanged and the d = 56 reversal remains
+(B - A: LightGBM -0.017, RF -0.014, LR +0.018). LR is still the best model for B at every cutoff (d = 56: LR 0.655, RF 0.636, LightGBM 0.627).
+Table: `ext_tuned_summary.csv`.
+
+## 7. A+B and single-feature analysis (unseen, effects relative to B)
+A+B does not beat the better of A and B (LR: B 0.632 vs A+B 0.630 at d = 28; 0.655 vs 0.644 at d = 56).
+Most useful B features for LR: `no_assessment_due` (-0.013/-0.014 when dropped), `late_share` (-0.011/-0.006), `studied_credits` (-0.009/-0.005).
+At d = 56 adding `mean_days_early` (+0.007) or `n_due` (+0.006) from A helps the fixed LightGBM slightly. Table: `ext_ablate_summary.csv`.
+
+## 8. Counting courses, not students (`course_level_tests.csv`, `offering_auc.csv`)
+LR, B - A at d = 28: B better in 15/22 offerings (Wilcoxon p = 0.028) but 4/7 courses; course-bootstrap interval -0.002 to 0.033; sign-flip p = 0.31.
+LightGBM, A, mixed - unseen gap at d = 56: positive in 7/7 courses (mean 0.021, interval 0.010-0.034, sign-flip p = 0.016).
+Averaging per-fold AUCs instead of pooling the five mixed folds changes macro AUC by at most 0.003 (`mixed_fold_vs_pooled.csv`).

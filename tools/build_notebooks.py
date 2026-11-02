@@ -276,5 +276,17 @@ g.pivot_table(index="d", columns=["rep", "model"], values="gap_mean").round(3)""
 print(r.groupby("rep").auc_shuffled.mean().round(3).to_dict())
 r.groupby(["rep", "module"]).auc_shuffled.mean().unstack().round(3)"""),
     md("**Reading**: with shuffled labels the per-course AUC is about 0.5 (mean 0.49), as expected when nothing leaks from the held-out rows."),
+    md("## 6. Larger tuning budget (LightGBM 25 and RF 12 configurations instead of 4 and 3)"),
+    code("""t = pd.read_csv(RESULTS / "ext_tuned_summary.csv")
+t[t.d.isin([0, 14, 28, 56])].pivot_table(index=["d", "rep", "model"], columns="budget", values="unseen").round(3)"""),
+    md("**Reading**: the larger budget changes unseen-course AUC by at most 0.009 and does not change the pattern, so under-tuning does not explain the main findings."),
+    md("## 7. Which features matter around B? (unseen courses, effect on macro AUC relative to B)"),
+    code("""a = pd.read_csv(RESULTS / "ext_ablate_summary.csv")
+a[a.kind.isin(["drop", "add"])].pivot_table(index=["kind", "variant"], columns=["d", "model"], values="delta_vs_B").round(3)"""),
+    md("**Reading**: effects of a single feature are at most 0.014. For logistic regression the most useful B features are `no_assessment_due`, `late_share` and `studied_credits`; adding schedule features from A helps the tree model slightly at d = 56. The union A+B is not better than the better of A and B."),
+    md("## 8. Counting courses, not students"),
+    code("""c = pd.read_csv(RESULTS / "course_level_tests.csv")
+c[c.contrast == "B - A (unseen)"][["d", "model", "offerings_positive", "courses_positive", "mean_diff_course", "course_boot_lo", "course_boot_hi", "signflip_p_courses", "wilcoxon_p_offerings"]].round(3)"""),
+    md("**Reading**: for logistic regression at d = 28, B beats A in 15 of 22 offerings but only 4 of 7 courses, and the course-level interval includes 0. The B advantage is suggestive, not established."),
 ])
 print("notebooks written to", OUT)
