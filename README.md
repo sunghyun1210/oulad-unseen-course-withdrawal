@@ -1,0 +1,46 @@
+# Unseen-course withdrawal prediction on OULAD (CSC 586 final project)
+
+Question: which feature representation (summary, course-relative, click matrix, PCA/PPCA-compressed) lets an
+early-warning model for withdrawal transfer to a course it has never seen?
+
+## Layout
+| Path | What it is |
+| --- | --- |
+| `src/common.py` | paths, loaders, **risk-set definition** (registered <= d, unregistered > d) |
+| `src/features.py` | feature construction for a cutoff day d (A summary, B course-relative, C click matrix) |
+| `src/ppca.py` | probabilistic PCA by EM with structurally missing columns |
+| `src/evalkit.py` | splits (mixed / unseen course), representations (PCA, PPCA fitted on train only), tuning, Platt calibration, metrics |
+| `src/s01_setup.py` ... `s11_error_analysis.py` | numbered pipeline steps (see below) |
+| `notebook/01..05_*.ipynb` | readable walk-through; they read cached data and saved results only |
+| `tests/test_core.py` | 15 tests: counts, risk set, no feature leakage, split disjointness, PPCA recovery |
+| `results/`, `results/figures/` | result tables and figures |
+| `cache/` | generated data (not committed): daily clicks, features, per-job predictions |
+
+## Run order
+```
+.venv\Scripts\python.exe src\s01_setup.py            # integrity checks + cache the 454 MB click log
+.venv\Scripts\python.exe src\s02_eda.py
+.venv\Scripts\python.exe src\s03_features.py 0 14 28 56
+.venv\Scripts\python.exe src\s05_replicate.py        # Lim (2026) replication, day 28
+.venv\Scripts\python.exe -u src\s04_run.py 56 28 14 0 --workers 30   # 48 jobs, several hours; keep the PC awake
+.venv\Scripts\python.exe src\s06_summarize.py
+.venv\Scripts\python.exe src\s07_ablation.py
+.venv\Scripts\python.exe src\s08_macro.py            # per-course (macro) metrics + student-cluster bootstrap
+.venv\Scripts\python.exe src\s09_figures.py
+.venv\Scripts\python.exe src\s10_explain.py          # t-SNE, SHAP, course traits
+.venv\Scripts\python.exe src\s11_error_analysis.py
+.venv\Scripts\python.exe tools\build_notebooks.py    # regenerate notebooks, then execute them with nbconvert
+.venv\Scripts\python.exe -m pytest tests -q
+```
+
+## Settings actually used
+- Cutoffs d = 0, 14, 28, 56. Seed 42. Target = withdraws after day d. Scores and demographics are not features.
+- Mixed: stratified 5-fold grouped by student. Unseen: leave one course out, test-course students removed from training.
+- Tuning inside training rows only (random search: LR 4, LightGBM 4, RF 3 configs; 3 inner folds; PR-AUC). RF only on A and B.
+- Platt calibration fitted on out-of-fold training predictions.
+- PCA: fixed k = 10/20/50/100 and 90/95/99% variance. PPCA: fixed k only (fitted once at k=100 and truncated).
+- Primary metric: mean over held-out courses of per-course AUC (pooled AUC is inflated by between-course base-rate differences).
+
+## Known limitations
+7 courses from one institution; reduced tuning budget; PPCA truncation is an approximation; the Lim (2026)
+replication matches the mixed AUROC but not exactly the unseen AUROC or the PR-AUC finding.

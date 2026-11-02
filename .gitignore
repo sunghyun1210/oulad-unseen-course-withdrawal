@@ -1,0 +1,10 @@
+﻿.venv/
+cache/
+open+university+learning+analytics+dataset/
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+*.parquet
+# third-party / course material (not ours to redistribute)
+Paper_58-Student_Disjoint_Cross_Module_Benchmarking.pdf
+Graduate_Data_Mining_Projects_Final.pdf
