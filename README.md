@@ -17,7 +17,7 @@ Generated caches (`cache/`) are rebuilt by `s01_setup.py` and `s03_features.py`.
 | `src/features.py` | feature construction for a cutoff day d (A summary, B course-relative, C click matrix) |
 | `src/ppca.py` | probabilistic PCA by EM with structurally missing columns |
 | `src/evalkit.py` | splits (mixed / unseen course), representations (PCA, PPCA fitted on train only), tuning, Platt calibration, metrics |
-| `src/s01_setup.py` ... `s11_error_analysis.py` | numbered pipeline steps (see below) |
+| `src/s01_setup.py` ... `s19_lda_summary.py` | numbered pipeline steps (see below) |
 | `notebook/01..05_*.ipynb` | readable walk-through; they read cached data and saved results only |
 | `tests/test_core.py` | 15 tests: counts, risk set, no feature leakage, split disjointness, PPCA recovery |
 | `results/`, `results/figures/` | result tables and figures |
@@ -28,20 +28,36 @@ Generated caches (`cache/`) are rebuilt by `s01_setup.py` and `s03_features.py`.
 .venv\Scripts\python.exe src\s01_setup.py            # integrity checks + cache the 454 MB click log
 .venv\Scripts\python.exe src\s02_eda.py
 .venv\Scripts\python.exe src\s03_features.py 0 14 28 56
+.venv\Scripts\python.exe src\s03_features.py 7 42      # extra cutoffs
 .venv\Scripts\python.exe src\s05_replicate.py        # Lim (2026) replication, day 28
 .venv\Scripts\python.exe -u src\s04_run.py 56 28 14 0 --workers 30   # 48 jobs, several hours; keep the PC awake
+.venv\Scripts\python.exe -u src\s04_run.py 42 7 --workers 28           # full pipeline at the extra cutoffs
 .venv\Scripts\python.exe src\s06_summarize.py
 .venv\Scripts\python.exe src\s07_ablation.py
 .venv\Scripts\python.exe src\s08_macro.py            # per-course (macro) metrics + student-cluster bootstrap
 .venv\Scripts\python.exe src\s09_figures.py
 .venv\Scripts\python.exe src\s10_explain.py          # t-SNE, SHAP, course traits
 .venv\Scripts\python.exe src\s11_error_analysis.py
-.venv\Scripts\python.exe tools\build_notebooks.py    # regenerate notebooks, then execute them with nbconvert
+# robustness extensions (results/EXTENSIONS.md)
+.venv\Scripts\python.exe src\s12_extensions.py seeds --workers 30      # 4 extra seeds for A/B, d = 0,7,14,28,42,56
+.venv\Scripts\python.exe src\s12_extensions.py regular --workers 24    # fixed-capacity sweep
+.venv\Scripts\python.exe src\s12_extensions.py temporal --workers 24   # past-only training
+.venv\Scripts\python.exe src\s12_extensions.py compress --workers 30   # C, PCA, PPCA over seeds at d = 14,28,56
+.venv\Scripts\python.exe src\s12_extensions.py lda --workers 30        # one-component LDA reference
+.venv\Scripts\python.exe src\s13_ext_summary.py                        # ext_*.csv, fig8
+.venv\Scripts\python.exe src\s14_sanity.py                             # negative control: shuffled training labels
+.venv\Scripts\python.exe src\s15_more_tuning.py ablate                 # drop-one / add-one features around B
+.venv\Scripts\python.exe src\s15_more_tuning.py tuned --workers 30     # larger tuning budget, A / B / A+B
+.venv\Scripts\python.exe src\s16_course_level.py                       # tests counting offerings and courses
+.venv\Scripts\python.exe src\s17_ablate_summary.py
+.venv\Scripts\python.exe src\s18_tuned_summary.py
+.venv\Scripts\python.exe src\s19_lda_summary.py
+.venv\Scripts\python.exe toolsuild_notebooks.py    # regenerate notebooks, then execute them with nbconvert
 .venv\Scripts\python.exe -m pytest tests -q
 ```
 
 ## Settings actually used
-- Cutoffs d = 0, 14, 28, 56. Seed 42. Target = withdraws after day d. Scores and demographics are not features.
+- Cutoffs d = 0, 14, 28, 56 in the main run (7 and 42 added later). Seed 42 (extensions repeat A and B with five seeds). Target = withdraws after day d. Scores and demographics are not features.
 - Mixed: stratified 5-fold grouped by student. Unseen: leave one course out, test-course students removed from training.
 - Tuning inside training rows only (random search: LR 4, LightGBM 4, RF 3 configs; 3 inner folds; PR-AUC). RF only on A and B.
 - Platt calibration fitted on out-of-fold training predictions.
