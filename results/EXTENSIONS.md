@@ -84,3 +84,7 @@ Averaging per-fold AUCs instead of pooling the five mixed folds changes macro AU
 ## 9. Compression across seeds (`ext_compress_summary.csv`)
 C, PCA (k=50) and PPCA (k=50) with seeds 1-3 plus seed 42, d = 14, 28, 56, LR and LightGBM. All stay below A in every seed.
 Mean difference to A (unseen): PPCA -0.031 to -0.068, PCA -0.023 to -0.067, C -0.014 to -0.079. The least negative PPCA - A in any seed is -0.024 (LightGBM, d = 14).
+
+## 10. LDA reference (`ext_lda_summary.csv`, `ext_lda.txt`)
+One-component LDA on the click matrix (fitted on training rows and labels only; missing cells zero), with and without shrinkage, all six cutoffs, mixed and unseen, LR and LightGBM, seed 42.
+Unseen macro AUC 0.51-0.57, below PCA, PPCA and the raw matrix at every cutoff and close to chance from day 28. Mixed-split AUC is also only 0.52-0.57 (overfitting). Fit time 23-300 s summed over folds.

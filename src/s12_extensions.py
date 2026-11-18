@@ -98,6 +98,36 @@ def compress_job(d, setting, fold_i, seed):
     return out.name
 
 
+# ------------------------------------------------------------------------------ LDA reference
+def lda_job(d, setting, fold_i):
+    """LDA on the click matrix C (one component for a binary target), fitted on training rows and labels only."""
+    from sklearn.discriminant_analysis import LinearDiscriminantAnalysis as LDA
+
+    out = EXT / f"lda_d{d}_{setting}_{fold_i}.parquet"
+    if out.exists():
+        return out.name
+    meta, f, C = ek.load(d)
+    splits = ek.mixed_splits(meta) if setting == "mixed" else ek.unseen_splits(meta)
+    tr, te, fold = splits[fold_i]
+    y = meta.withdrawn.values
+    inner = {"module": meta.code_module.values[tr], "student": meta.id_student.values[tr]}
+    Ctr, Cte = np.nan_to_num(C[tr]), np.nan_to_num(C[te])  # LDA cannot use missing cells: absent activity types are zero
+    rows = []
+    for name, mk in (("D_lda", lambda: LDA(solver="svd", n_components=1)),
+                     ("D_lda_shrink", lambda: LDA(solver="eigen", shrinkage="auto", n_components=1))):
+        t = time.time()
+        lda = mk().fit(Ctr, y[tr])
+        ztr, zte = lda.transform(Ctr), lda.transform(Cte)
+        fit_s = time.time() - t
+        for model in ("LR", "LGBM"):
+            p_raw, p_cal, thr, info = ek.tune_fit_predict(model, ztr, y[tr], inner, zte, setting)
+            r = _rows(meta, te, d, setting, fold, 42, name, model, p_raw, p_cal)
+            r["lda_fit_s"] = fit_s
+            rows.append(r)
+    pd.concat(rows).to_parquet(out)
+    return out.name
+
+
 # ------------------------------------------------------------------------------ regularisation
 def regular_job(d, setting, fold_i):
     out = EXT / f"regular_d{d}_{setting}_{fold_i}.parquet"
@@ -172,6 +202,9 @@ if __name__ == "__main__":
     elif mode == "compress":
         jobs = [(d, s, i, sd) for d in (14, 28, 56) for sd in (1, 2, 3) for s, n in (("mixed", 5), ("unseen", 7)) for i in range(n)]
         fn = compress_job
+    elif mode == "lda":
+        jobs = [(d, s, i) for d in (0, 7, 14, 28, 42, 56) for s, n in (("mixed", 5), ("unseen", 7)) for i in range(n)]
+        fn = lda_job
     elif mode == "regular":
         jobs = [(d, s, i) for d in (28, 56) for s, n in (("mixed", 5), ("unseen", 7)) for i in range(n)]
         fn = regular_job
