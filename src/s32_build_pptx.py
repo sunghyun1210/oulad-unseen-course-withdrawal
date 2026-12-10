@@ -74,26 +74,30 @@ tb(s, .8, 5.8, 12, 1.2, ["SungHyun Lee · CSC 586 Data Mining Methods", "Instruc
 s = slide(2, "1 Context", "A model trained on past courses must work on a new one")
 steps = [("Past courses", "outcomes known:\nwho withdrew?", BLUE), ("Train a model", "learn which early\nbehaviour predicts it", GREY), ("New course", "no outcomes yet:\nwho will withdraw?", RED)]
 for i, (h, d, c) in enumerate(steps):
-    b = box(s, .7 + i*4.15, 1.65, 3.5, 1.7, WHITE, c); label(b, [[(h, True)], d], 20, INK)
+    b = box(s, .7 + i*4.15, 1.4, 3.5, 1.45, WHITE, c); label(b, [[(h, True)], d], 19, INK)
     if i < 2:
-        a = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(4.28 + i*4.15), Inches(2.3), Inches(.5), Inches(.4)); a.fill.solid(); a.fill.fore_color.rgb = NAVY; a.line.fill.background()
-bullets(s, .7, 3.75, 11.95, 2.5, [
-    "Usual evaluation: split students at random across all courses. The model has already seen every course, so results may look better than real use.",
-    [("Lim (2026), OULAD, day 28: AUROC ", False), ("0.716 on mixed splits vs 0.661 on unseen courses", True), (".", False)],
-    "Related work on cross-course transfer: Boyer & Veeramachaneni; Ding et al.; Swamy et al."], 21)
+        a = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(4.28 + i*4.15), Inches(1.95), Inches(.5), Inches(.4)); a.fill.solid(); a.fill.fore_color.rgb = NAVY; a.line.fill.background()
+tb(s, .7, 3.0, 11.95, .8, [[("• Usual evaluation: ", True), ("random split of students across all courses. The model has already seen every course, so results may look better than real use.", False)]], 19)
+b = box(s, .7, 3.85, 11.95, 1.85, PALE)
+label(b, [[("Starting point: Lim (2026), benchmark on OULAD", True)],
+          "• Fixed, untuned models tested on whole unseen courses (day 28)",
+          [("• AUROC ", False), ("0.716 on mixed splits → 0.661 on unseen courses", True)],
+          "• Adding submission features hurt; attributed to different assessment schedules, but not tested",
+          [("This project: ", True), ("tuned models, and which student representation transfers", False)]], 17, INK, False, PP_ALIGN.LEFT)
+tb(s, .7, 5.75, 11.95, .5, ["Related work on cross-course transfer: Boyer & Veeramachaneni; Ding et al.; Swamy et al."], 15, GREY)
 takeaway(s, "Question: how much is lost on an unseen course, and which features help?")
 
-# 3 answers first
-s = slide(3, "1 Context", "Three questions, with the short answers first")
-rows = [("Q1", "How large is the loss on an unseen course when models are tuned?", "Tuned LR: about 0.00. Trees: about 0.02 AUC."),
-        ("Q2", "Which description of a student transfers best?", "Course-relative features: small LR gain (+0.018), not established across courses."),
-        ("Q3", "Do fewer features (PCA, PPCA, LDA) keep the performance?", "No. Compression lowered AUC in every seed.")]
-for i, (q, qq, a) in enumerate(rows):
+# 3 questions
+s = slide(3, "1 Context", "Three questions")
+rows = [("Q1", "How large is the loss on an unseen course when models are tuned?", "slide 7"),
+        ("Q2", "Which description of a student transfers best?", "slide 8"),
+        ("Q3", "Do fewer features (PCA, PPCA, LDA) keep the performance?", "slide 9")]
+for i, (q, qq, ref) in enumerate(rows):
     y = 1.6 + i*1.6
-    b = box(s, .7, y, 1.3, 1.35, NAVY); label(b, [q], 26, WHITE, True)
-    b = box(s, 2.15, y, 4.9, 1.35, PALE); label(b, [qq], 19, INK, False, PP_ALIGN.LEFT)
-    b = box(s, 7.2, y, 5.45, 1.35, WHITE, BLUE); label(b, [[("Answer: ", True), (a, False)]], 19, INK, False, PP_ALIGN.LEFT)
-tb(s, .7, 6.5, 12, .5, ["The next slides show how each answer was obtained."], 18, GREY)
+    b = box(s, .7, y, 1.3, 1.35, NAVY); label(b, [q], 28, WHITE, True)
+    b = box(s, 2.15, y, 8.0, 1.35, PALE); label(b, [qq], 24, INK, False, PP_ALIGN.LEFT)
+    tb(s, 10.4, y + .4, 2.3, .6, ["→ " + ref], 18, GREY)
+tb(s, .7, 6.4, 12, .5, ["Answered one by one after the setup."], 18, GREY)
 
 # 4 data and task
 s = slide(4, "2 Setup", "Data and prediction task")
@@ -101,6 +105,7 @@ for i, (num, lab) in enumerate((("7", "courses"), ("22", "offerings"), ("32,593"
     b = box(s, .7 + i*4.15, 1.6, 3.7, 1.5, PALE); label(b, [[(num, True)], lab], 24, NAVY)
     b.text_frame.paragraphs[0].runs[0].font.size = Pt(44)
 bullets(s, .7, 3.4, 11.95, 3, [
+    [("Offering: ", True), ("one run of a course in a given semester.", False)],
     [("Task: ", True), ("at day d after the start, which students still enrolled will withdraw later? Cutoffs d = 0, 7, 14, 28, 42, 56.", False)],
     [("Metric: AUC", True), (" = chance that a student who leaves is ranked above one who stays. 0.5 = random guess, 1.0 = perfect.", False)],
     [("Expect modest values (about 0.60–0.66): ", False), ("so the comparison under one fixed protocol is what matters.", True)]], 22)
@@ -166,8 +171,8 @@ bullets(s, 7.4, 1.5, 5.3, 4.9, [
     "Trees: gain at day 28, reversed at day 56",
     "By offering: B wins 15 of 22 (p = 0.028)",
     [("By course: B wins ", False), ("4 of 7", True), ("; bootstrap interval −0.002 to 0.033", False)],
-    "Largest gain in GGG (first assessment due day 61): 0.524 → 0.597",
-    "Cold start: percentiles from 50 students of the new course are enough"], 19)
+    "Largest gain in course GGG (first assessment due day 61): 0.524 → 0.597",
+    "Cold start (few students on day one): percentiles from 50 students gave the same gain"], 19)
 takeaway(s, "Small gain, not established at the course level")
 
 # 9 Q3
@@ -175,8 +180,8 @@ s = slide(9, "3 Results · Q3", "Q3: compressing the click matrix did not help")
 pic(s, "fig_r3_pca.png", .6, 1.45, 6.6)
 bullets(s, 7.4, 1.5, 5.3, 4.9, [
     "PCA, PPCA and LDA are below summary features A at every cutoff",
-    [("Raw matrix C (0.553) is no better than PCA (0.561): the loss is ", False), ("not", True), (" due to compression", False)],
-    "PCA on dense A (20 → 10): same AUC as A, so fewer features are not harmful in themselves",
+    [("Raw matrix C (0.553) is no better than PCA (0.561): compression alone does ", False), ("not", True), (" explain the loss", False)],
+    "Control: PCA on dense A (20 → 10) gives the same AUC as A, so fewer features are not harmful in themselves",
     "Only component 1 carries signal; component 2 mostly encodes the course"], 19)
 takeaway(s, "The click matrix holds little course-independent signal")
 
@@ -187,14 +192,14 @@ bullets(s, 7.4, 1.5, 5.3, 4.9, [
     "F1 ≈ flag-everyone F1 (0.288 vs 0.26–0.31): nearly uninformative",
     "Accuracy misleading: predicting nobody scores 0.83",
     "Flag the top 20% of a course (day 28): precision 0.28 vs 0.17 by chance; finds 32% of leavers",
-    "Finds leavers within 14 days, not later ones; in GGG 74% of leavers look like stayers"], 19)
+    "Finds leavers within 14 days, not later ones; in course GGG 74% of leavers look like stayers"], 19)
 takeaway(s, "A support-prioritisation aid, not a judgement of individual students")
 
 # 11 holds elsewhere
 s = slide(11, "3 Results · Checks", "Do the findings hold elsewhere? Additional tests")
 box(s, .7, 1.5, 5.85, 4.5, WHITE, BLUE); box(s, 6.8, 1.5, 5.85, 4.5, WHITE, GREY)
 tb(s, .95, 1.65, 5.4, 4.2, [[("Two other course datasets", True)], "KDD Cup 2015 (39 courses) and XuetangX (19 courses); untuned, one seed",
-    [("• Gap near zero again", True)], [("• B not better than A", True)],
+    [("• Gap near zero again", True)], [("• Course-relative features (B) not better than summary features (A)", True)],
     "Different outcome and features: a supplementary check, not a replication"], 20, INK, after=12)
 tb(s, 7.05, 1.65, 5.4, 4.2, [[("Other checks on OULAD", True)], "• Meta-features, CORAL, course ensembles, trend features: up to +0.013 on A, none on B",
     "• SHAP: schedule feature n_due rises 0.08 → 0.21 on a new course, which may explain why trees lose more",
@@ -203,18 +208,25 @@ takeaway(s, "Near-zero gap repeats; the course-relative gain does not")
 
 # 12 conclusion
 s = slide(12, "4 Wrap-up", "Conclusion")
-for i, (q, a) in enumerate((("Q1", "Tuned LR loses almost nothing on a new course; trees lose about 0.02."),
-                            ("Q2", "Course-relative features: small LR gain, not established at course level, absent on other datasets."),
-                            ("Q3", "Compression lowered AUC in every seed."))):
-    y = 1.5 + i*1.05
-    b = box(s, .7, y, 1.1, .9, NAVY); label(b, [q], 20, WHITE, True)
-    b = box(s, 1.95, y, 5.2, .9, PALE); label(b, [a], 16, INK, False, PP_ALIGN.LEFT)
-b = box(s, .7, 4.75, 6.45, 1.45, NAVY)
-label(b, [[("So what: ", True), ("absolute AUC stays modest (0.60–0.66). A simple tuned model is a reasonable baseline, and evaluation should hold out whole courses.", False)]], 17, WHITE, False, PP_ALIGN.LEFT)
-tb(s, 7.5, 1.5, 5.2, 5, [[("Limitations", True)], "• One institution, 7 courses", "• B uses the test offering’s feature distribution (no outcomes)", "• Other datasets: untuned, one seed",
-    [("Future work", True)], "• More courses and datasets", "• Time-ordered evaluation", "• Formal subgroup analysis",
-    [("AI-tool use is stated in the report. Code, seeds, versions: README.", False)]], 17, INK, after=5)
+b = box(s, .7, 1.45, 11.95, 1.05, NAVY)
+label(b, ["On these data, a tuned simple model transfers to a new course with little loss; the representations I tried add little."], 21, WHITE, True)
+for i, (q, a) in enumerate((("Q1", "Tuned LR loses almost nothing; trees about 0.02 AUC."),
+                            ("Q2", "Course-relative features: small gain, not reliable across courses."),
+                            ("Q3", "Compression did not help."))):
+    y = 2.75 + i*1.1
+    b = box(s, .7, y, 1.0, .9, BLUE); label(b, [q], 20, WHITE, True)
+    b = box(s, 1.85, y, 5.6, .9, PALE); label(b, [a], 18, INK, False, PP_ALIGN.LEFT)
+b = box(s, 7.75, 2.75, 4.9, 1.45, WHITE, NAVY)
+label(b, [[("So what: ", True), ("start with a simple tuned model, and evaluate by holding out whole courses.", False)]], 19, INK, False, PP_ALIGN.LEFT)
+tb(s, 7.75, 4.4, 4.9, 1.8, [[("Limits: ", True), ("one institution, 7 courses; other datasets untuned, one seed.", False)],
+    [("Next: ", True), ("more courses, time-ordered evaluation, subgroup analysis.", False)]], 16, GREY, after=6)
+tb(s, .7, 6.55, 11, .4, ["AI-tool use is stated in the report. Code, seeds, versions: README."], 13, GREY)
 
-prs.save(R/"slides/Lee_SungHyun_Slides.pptx"); print("saved pptx")
-ps = r"""$p=New-Object -ComObject PowerPoint.Application;$d=$p.Presentations.Open((Resolve-Path 'slides\Lee_SungHyun_Slides.pptx').Path,1,0,0);$d.SaveAs((Join-Path (Get-Location) 'slides\Lee_SungHyun_Slides.pdf'),32);$d.Close();$p.Quit()"""
-r = subprocess.run(["powershell", "-Command", ps], cwd=R, capture_output=True, text=True); print("pdf export:", r.returncode, r.stderr[-200:])
+import os
+OUT = pathlib.Path(os.environ.get("S32_OUT", R / "slides"))   # set S32_OUT to build elsewhere (e.g. when the file is open in PowerPoint)
+OUT.mkdir(parents=True, exist_ok=True)
+pptx_path = OUT / "Lee_SungHyun_Slides.pptx"
+prs.save(pptx_path); print("saved", pptx_path)
+ps = ("$p=New-Object -ComObject PowerPoint.Application;$d=$p.Presentations.Open('%s',1,0,0);"
+      "$d.SaveAs('%s',32);$d.Close();$p.Quit()") % (pptx_path, OUT / "Lee_SungHyun_Slides.pdf")
+r = subprocess.run(["powershell", "-Command", ps], capture_output=True, text=True); print("pdf export:", r.returncode, r.stderr[-200:])
