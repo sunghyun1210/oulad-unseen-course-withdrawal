@@ -35,7 +35,7 @@
 <div class="title">
   <h1>Which Features Transfer? Summary, Course-Relative, and Compressed Representations for Early Withdrawal Prediction on Unseen Courses</h1>
   <p class="au">SungHyun Lee</p>
-  <p class="af">San Diego State University, CSC 586 Data Mining (Dr. Debesh Jha), individual project</p>
+  <p class="af">CSC 586 Data Mining (Dr. Debesh Jha), individual project</p>
 </div>
 
 <div class="cols">
@@ -44,7 +44,7 @@
 
 <h2>I. Introduction</h2>
 <p>Online courses lose many students to early withdrawal, and an early-warning model can direct support to those at risk. A new course, however, has no history of its own, so a deployed model is trained on other courses and must work on a course it has never seen. Courses differ in assessment schedules, activity and withdrawal rates, which can break a model that looked good on a random split.</p>
-<p>Lim [1] benchmarked this transfer on the same data with fixed, untuned models: at day 28 the AUROC fell from 0.716 on mixed folds to 0.661 on unseen courses, and adding submission features hurt, which was attributed to different assessment schedules but not tested. This project asks (RQ1) how large the gap is when models are tuned, (RQ2) which representation transfers best, and (RQ3) whether fewer features or less compute keep the performance.</p>
+<p>Lim [1] benchmarked this transfer on the same data with fixed, untuned models: at day 28 the AUROC fell from 0.716 on mixed folds to 0.661 on unseen courses, and adding submission features hurt, which was attributed to different assessment schedules but not tested. This project asks (Q1) how large the gap is when models are tuned, (Q2) which representation transfers best, and (Q3) whether fewer features or less compute keep the performance.</p>
 <p><b>Contributions.</b> (i) A controlled comparison of four representations under unseen-course evaluation with tuning inside the training courses. (ii) A per-course evaluation showing that the gap depends on how it is measured. (iii) Course-relative features as a test of the schedule explanation. (iv) Diagnostics for PCA, PPCA and LDA, an explainability analysis, a leakage audit, and a supplementary check on two other MOOC datasets.</p>
 
 <h2>II. Related Work</h2>
@@ -63,7 +63,7 @@
 <p><b>Metrics.</b> The primary metric is the mean over courses of the per-course ROC-AUC, because pooling courses mixes ranking with base-rate differences: a baseline that knows only each course's withdrawal rate scores a pooled AUC of 0.611 on mixed folds but 0.405 on unseen courses. I also report PR-AUC, Brier score, calibration error, precision, recall, F1 at the training-chosen threshold, precision and recall when the 20% highest-risk students of a course are flagged, accuracy, balanced accuracy and MCC. <b>Baselines:</b> course prior, total clicks only, registration only. Uncertainty: student-cluster bootstrap and course-level tests (22 offerings, 7 courses).</p>
 
 <h2>VI. Results and Discussion</h2>
-<h3>A. Replication and the mixed–unseen gap (RQ1)</h3>
+<h3>A. Replication and the mixed–unseen gap (Q1)</h3>
 <p>With Lim's target (Fail or Withdrawn) and untuned models, mixed AUROC is 0.707 (reported 0.716) and unseen 0.673 (0.661); I call this a partial replication and did not tune to match. With the withdrawal target and tuned models, the gap is near zero for LR and 0.01–0.04 for tree models (Table I). For A it is small before day 28 and grows afterwards. The fixed-capacity sweep is consistent with a capacity explanation: at day 28 and 56 the gap of a shallow RF is 0.002 and 0.000, but of a deep RF 0.025 and 0.023, and of a large LightGBM 0.022 and 0.032. A larger tuning budget changes AUC by at most 0.009, so the gap is not caused by too little tuning.</p>
 
 <p class="cap"><b>TABLE I.</b> Unseen-course AUC and mixed–unseen gap (mean of 5 seeds)</p>
@@ -78,7 +78,7 @@
 <tr><td>B (12)</td><td class="l">RF</td><td>0.626</td><td>0.012</td><td>0.635</td><td>0.025</td></tr>
 </tbody></table>
 
-<h3>B. Which representation transfers (RQ2)</h3>
+<h3>B. Which representation transfers (Q2)</h3>
 <p>Course-relative features raise LR AUC by 0.018 at both day 28 and 56 (identical in all 5 seeds), mostly where the first assessment is late: in GGG (first due day 61) AUC rises from 0.524 to 0.597 (Table III). For trees the benefit appears only up to day 28 and reverses at day 56 (LightGBM −0.016, RF −0.014). Counted by course rather than student, B beats A in 15 of 22 offerings (Wilcoxon <i>p</i> = 0.028) but in only 4 of 7 courses (course-bootstrap interval −0.002 to 0.033), so the effect is suggestive, not established; a difference of 0.01&ndash;0.02 AUC is also small in practical terms. The C, PCA, PPCA and LDA representations are below A at every cutoff (Fig. 1, Table II).</p>
 
 <p class="cap"><b>TABLE III.</b> Per-course AUC at day 28, logistic regression, unseen course</p>
@@ -118,7 +118,7 @@
 
 <figure><img src="fig_r2_pr.png" alt="PR curves"><figcaption><b>Fig. 2.</b> Precision–recall curves, day 28, unseen courses, logistic regression (AP = average precision). B is above A; the click matrix and PPCA are at the no-skill line.</figcaption></figure>
 
-<h3>C. Why compression does not help (RQ3)</h3>
+<h3>C. Why compression does not help (Q3)</h3>
 <p>Four explanations were tested with LR at day 28 and 56 (Fig. 3). <i>Compression loses information:</i> not supported; the raw matrix C scores 0.553 and 0.558, no better than PCA (0.561, 0.592). <i>Compression is harmful in itself, e.g. too few features:</i> not supported; PCA applied to the dense set A (20 to 10 components) scores 0.614 and 0.636 against 0.614 and 0.637 for A. <i>Variance is not relevance:</i> consistent with the data; the first component (17% of variance, overall activity) is the only one with signal (held-out |AUC−0.5| ≈ 0.09), the second is mainly the course (28% of its variance), and AUC falls as components are added (k = 1: 0.590, 10: 0.572, 50: 0.561). <i>Supervised column choice:</i> the 50 columns with the best training AUC score 0.574 and 0.611, better than PCA but still below A. This suggests that the click matrix holds little course-independent signal. B uses fewer features than A (12 vs 20) with equal or higher AUC, while PCA, PPCA and LDA also cost more compute than the raw matrix; feature reduction helped only when the features were chosen with the outcome in mind (B). PPCA is below A in all seeds (mean difference −0.03 to −0.07, least negative single seed −0.024; all six bootstrap intervals exclude zero). LDA gives one component and is weakest (0.53–0.57), overfitting the labels.</p>
 
 <figure><img src="fig_r3_pca.png" alt="PCA diagnosis"><figcaption><b>Fig. 3.</b> AUC against number of PCA components of the click matrix (solid), the raw matrix (cross) and the summary features A (dotted). More components do not help.</figcaption></figure>
