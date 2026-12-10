@@ -1,55 +1,31 @@
-# Presentation script (about 7 minutes, 8 slides)
+# Presentation script (about 9 minutes, 10 slides) - slides/Lee_SungHyun_Slides.pdf
 
-Title: **Which Features Transfer? Early Withdrawal Prediction on Unseen Courses** — SungHyun Lee, CSC 586
+**Slide 1 - Title (0:15)**
+Hello, I'm SungHyun Lee. My project asks which student features transfer when an early-warning model is used on a course it has never seen.
 
-Numbers below come from `results/` (macro AUC = mean of per-course AUCs; seed 42 unless stated). Check them against the final report before recording.
+**Slide 2 - Problem and questions (0:50)**
+Early-warning models are trained on past courses and then used on a new one. They are usually evaluated on random splits, which can look better than the real use case. Lim's 2026 benchmark on the Open University dataset shows this: AUROC 0.716 on mixed folds and 0.661 on unseen courses at day 28. I ask three questions. RQ1: how large is the gap when models are tuned? RQ2: which representation of a student transfers best? RQ3: do fewer features, through PCA, probabilistic PCA or LDA, keep the performance?
 
----
+**Slide 3 - Data and setup (1:00)**
+The data is OULAD: seven courses, 22 offerings, 32,593 enrollments. For a cutoff day d between 0 and 56, I predict who withdraws after d. I compare four representations: a summary set A with 20 features, a course-relative set B with 12 features, the daily click matrix C, and its compressions D. Models are logistic regression, LightGBM and random forest, tuned only inside the training courses. In the mixed setting, folds are grouped by student. In the unseen setting I train on six courses and test on the seventh. The main metric is the mean per-course AUC, because pooling courses mixes ranking with base-rate differences. I checked leakage: with shuffled labels the AUC is 0.49, and 16 automated tests pass.
 
-## Slide 1 — Problem (45 s)
-**On the slide:** early-warning model trained on past courses, used on a course it has never seen. OULAD: 7 courses, 22 offerings, 32,593 enrollments. Target: withdraws after day d, for students still enrolled at d.
+**Slide 4 - RQ1 (1:00)**
+For tuned logistic regression the gap between mixed and unseen is close to zero. For LightGBM and random forest it is about 0.01 to 0.04. A fixed-capacity sweep is consistent with a capacity explanation: a shallow forest has a gap of 0.002, a deep one 0.025. A larger tuning budget changes AUC by at most 0.009. My replication of Lim is partial: 0.707 and 0.673 against 0.716 and 0.661.
 
-**Say:** "Universities want to flag students who are likely to withdraw. But a new course has no history. So the real question is not how well a model works on a random split, but how well it works on a course it has never seen, and which features keep working."
+**Slide 5 - RQ2 (1:10)**
+Course-relative features raise logistic-regression AUC by 0.018 at day 28 and 56, the same in all five seeds. For trees the gain appears at day 28 and reverses at day 56. Counted by offering, B wins 15 of 22. Counted by course, which is the unit that matters for transfer, B wins only 4 of 7 and the bootstrap interval includes zero. So the effect is small and not established. The largest gain is in GGG, whose first assessment is due on day 61: AUC goes from 0.524 to 0.597. Most of the gain comes from the percentile features.
 
-## Slide 2 — Prior work and research questions (50 s)
-**On the slide:** Lim (2026): day 28, mixed AUROC 0.716 vs unseen 0.661, models not tuned, schedule explanation untested. RQ1 gap after tuning; RQ2 which representation transfers; RQ3 how much compute and how many features are needed.
+**Slide 6 - RQ3 (1:00)**
+PCA, PPCA and LDA are below the summary features at every cutoff. The raw click matrix is no better than PCA, so information loss is not the reason. PCA applied to the dense summary set gives the same AUC as the set itself, so fewer features are not harmful in themselves. The first component carries the signal; the second mostly encodes the course. This is consistent with the click matrix holding little course-independent signal.
 
-**Say:** "I start from Lim's benchmark. Lim left two things open: the models were not tuned, and the explanation for why submission features hurt, that courses have different assessment schedules, was never tested. I ask three questions: how big is the gap when models are tuned, which feature representation transfers best, and can compression cut features and compute."
+**Slide 7 - Metrics (1:00)**
+F1 is nearly uninformative here: flagging every student gives about the same F1 as the models. Accuracy is misleading because predicting nobody scores 0.83. If a course flags its top 20 percent, precision is 0.28 against 0.17 by chance, and 32 percent of leavers are found at day 28. The models find students who leave within 14 days, but not later leavers; in GGG, 74 percent of leavers look like stayers at day 28. The model can prioritise support. It cannot judge individuals.
 
-## Slide 3 — Data and setup (60 s)
-**On the slide:** four representations A summary (20), B course-relative (12), C daily click matrix (up to 1,640), D PCA / PPCA of C. Mixed split: 5-fold grouped by student. Unseen: leave one course out, test-course students removed. Tuning inside training rows only. Cutoffs d = 0, 7, 14, 28, 42, 56.
+**Slide 8 - Explainability (0:45)**
+SHAP rankings are similar in training and in a new course, but the schedule feature n_due gains weight on the new course, from 0.08 to 0.21. Logistic-regression coefficients keep their sign for 92 percent of the B features. These are associations, not causal tests.
 
-**Say:** "I compare four ways to describe a student. A is a summary of activity and submissions. B expresses the same information relative to the student's own course, for example a click percentile among classmates. C is the raw daily click matrix, and D compresses it with PCA and probabilistic PCA. Everything is tuned using only the training courses, and no test-course student appears in training."
+**Slide 9 - Additional tests (1:00)**
+I ran further tests and report all of them. B still works when its reference distribution comes from 50 students or from the training courses only. Meta-features, CORAL alignment, course ensembles and trend features raise AUC of A by up to 0.013 and none helps B. Predicting withdrawal within 14 days gives AUC 0.71 to 0.77, but that is a different task. I also ran the same split protocol on two other datasets, KDD Cup 2015 and XuetangX, untuned and with one seed. The gap was again near zero, but B was not better than A there. Those datasets differ in outcome and features, so this is a supplementary check, not a replication.
 
-## Slide 4 — Finding 1: the gap depends on how you measure (60 s)
-**On the slide:** course prior baseline pooled AUC 0.611 mixed vs 0.405 unseen. Per-course gap, LR ≈ 0 at every cutoff; LightGBM/RF 0.01–0.04 from d = 28. Figure: `fig2_mixed_vs_unseen.png`, `fig8_seed_robustness.png`.
-
-**Say:** "A baseline that knows nothing about students gets 0.611 pooled AUC on a mixed split and 0.405 on unseen courses, just from base-rate differences between courses. So I compute AUC per course. Then logistic regression loses almost nothing on a new course. The tree models do lose 0.01 to 0.04, and that holds across five seeds and a larger tuning budget. Smaller trees lose less."
-
-## Slide 5 — Finding 2: course-relative features (75 s)
-**On the slide:** B − A on unseen courses: LR +0.018 at d = 28 and 56; trees better only up to d = 28, worse at d = 56 in 5/5 seeds. Counting courses: 4 of 7 courses, interval −0.002 to 0.033. GGG: A 0.524, B 0.597. Figure: `fig4_course_heatmap.png`.
-
-**Say:** "Course-relative features help logistic regression, mostly in courses whose first assessment comes late, like GGG, where absolute submission counts mean nothing for the first 60 days. For the tree models the benefit disappears at day 56. And if I count courses rather than students, the evidence for B is suggestive, not conclusive: it wins in four of seven courses. I report that as a limit of having only seven courses."
-
-## Slide 6 — Finding 3: compression does not help (60 s)
-**On the slide:** at d = 28 (LR): B 0.632 with 12 features; C 0.553 with 1,080; PCA k=50 0.561; PPCA k=50 0.565. PPCA − A: −0.024 to −0.064, all six intervals exclude zero; below A in every one of four seeds. Figure: `fig3_perf_vs_features.png`, `fig6_tsne_by_course.png`.
-
-**Say:** "The raw click matrix carries less signal than registration and submission information, and compressing it does not recover that. PPCA, which treats activity types a course does not have as missing, is the most course-neutral representation, but it does not predict better. Being less course-specific is not the same as transferring better."
-
-## Slide 7 — Calibration and error analysis (60 s)
-**On the slide:** Platt scaling brings pooled ECE from about 0.29 to 0.007–0.04, but per course the shift remains: GGG predicted 11.8% vs actual 7.9%. Leavers within 14 days: AUC 0.76–0.82. GGG: 74% of leavers (143 of 192) look like stayers by day 28. Figure: `fig5_reliability.png`, `fig7_score_distributions.png`.
-
-**Say:** "A global calibrator cannot fix a base-rate shift between courses. The model finds students who are about to leave soon, but not those who leave much later. In GGG, three quarters of leavers look like stayers in the click data, so their reason for leaving is outside what the platform records."
-
-## Slide 8 — Checks, limits, and use (60 s)
-**On the slide:** 16 automated tests; shuffled-label control AUC 0.49; five seeds; larger tuning budget changes AUC by ≤ 0.009; past-only training lowers AUC by 0.005–0.035. Limits: one institution, 7 courses, compression seed-repeated only at d = 14, 28, 56, absolute AUC 0.60–0.66. Use: offer support, not penalties; demographics excluded.
-
-**Say:** "I checked the pipeline with tests, a shuffled-label control that falls to chance, five seeds, and a time-ordered variant that shows the main results are mildly optimistic. The limits are one institution and seven courses, and absolute performance is modest, so this is a tool for deciding where to offer support, not for decisions about individual students."
-
----
-
-## Recording checklist
-- Keep each slide to its figure plus three lines of text.
-- Say "per-course mean AUC" the first time you use AUC.
-- Do not say "B transfers best". Say "B helps logistic regression; for trees it depends on the cutoff".
-- Total target 7 minutes; trim slide 6 or 7 first if over time.
+**Slide 10 - Conclusion (0:50)**
+Tuned logistic regression loses almost nothing on a new course; trees lose about 0.02. Course-relative features gave a small gain on OULAD that is not established at course level and did not appear on the other datasets. Compression lowered AUC in every seed. Absolute AUC is modest, between 0.60 and 0.66, and differences between representations are small. Limitations: one institution and seven courses, B uses the test offering's feature distribution, and the other datasets were run untuned with one seed. Future work: more courses and datasets, time-ordered evaluation and a formal subgroup analysis. AI-tool use is stated in the report, and code, seeds and versions are in the repository README. Thank you.

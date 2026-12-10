@@ -1,0 +1,118 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Which Features Transfer?</title>
+<style>
+@page{size:13.333in 7.5in;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,Arial,sans-serif;color:#1d2433}
+.s{width:13.333in;height:7.5in;padding:.55in .7in;page-break-after:always;position:relative;overflow:hidden;background:#fff}
+.s:last-child{page-break-after:auto}
+h1{font-size:40px;margin:0 0 6px;color:#0b3d66}
+h2{font-size:32px;margin:0 0 14px;color:#0b3d66;border-bottom:3px solid #0b3d66;padding-bottom:6px}
+.sub{color:#555;font-size:20px}
+ul{margin:8px 0 0 22px;padding:0;font-size:23px;line-height:1.38}
+li{margin-bottom:5px}
+.cols{display:flex;gap:28px;align-items:flex-start}
+.cols>div{flex:1}
+table{border-collapse:collapse;font-size:25px;margin-top:8px}
+th,td{padding:5px 13px;border-bottom:1px solid #bbb;text-align:right}
+th{border-top:2px solid #333;border-bottom:2px solid #333;background:#f1f4f8}
+td:first-child,th:first-child{text-align:left}
+img{max-width:100%;max-height:4.8in}
+.note{font-size:18px;color:#555;margin-top:10px}
+.big{font-size:28px;line-height:1.4}
+.tag{position:absolute;bottom:.25in;right:.5in;font-size:14px;color:#888}
+.hl{background:#fff3c4}
+</style></head><body>
+
+<div class="s">
+<h1 style="margin-top:1.5in;font-size:46px">Which Features Transfer?</h1>
+<div class="big" style="color:#0b3d66">Summary, Course-Relative and Compressed Representations<br>for Early Withdrawal Prediction on Unseen Courses</div>
+<p class="sub" style="margin-top:.6in">SungHyun Lee &middot; CSC 586 Data Mining Methods &middot; San Diego State University<br>Instructor: Dr. Debesh Jha &middot; Individual project</p>
+</div>
+
+<div class="s"><h2>Problem and research questions</h2>
+<ul>
+<li>Early-warning models are <b>trained on past courses</b> and <b>used on a new course</b>, but are usually evaluated on random splits.</li>
+<li>Benchmark: Lim (2026) on OULAD &mdash; AUROC 0.716 (mixed) vs 0.661 (unseen courses) at day 28.</li>
+</ul>
+<table style="margin-top:18px;font-size:22px"><tr><th style="width:90px">RQ1</th><td style="text-align:left">How large is the mixed&ndash;unseen gap when models are tuned?</td></tr>
+<tr><th>RQ2</th><td style="text-align:left">Which student representation transfers best?</td></tr>
+<tr><th>RQ3</th><td style="text-align:left">Do fewer features (PCA, PPCA, LDA) keep the performance?</td></tr></table>
+</div>
+
+<div class="s"><h2>Data and setup</h2>
+<div class="cols"><div><ul>
+<li><b>OULAD</b>: 7 courses, 22 offerings, 32,593 enrollments; target = withdrawal after cutoff day <i>d</i> (0&ndash;56)</li>
+<li><b>Representations</b><br>A summary (20) &middot; B course-relative (12) &middot; C click matrix &middot; D PCA / PPCA / LDA</li>
+<li><b>Models</b>: LR, LightGBM, RF; tuned inside the training courses only</li>
+</ul></div><div><ul>
+<li><b>Mixed</b>: 5-fold, grouped by student</li>
+<li><b>Unseen</b>: train on 6 courses, test on the 7th</li>
+<li><b>Metric</b>: mean per-course ROC-AUC (pooling mixes in base-rate differences)</li>
+<li>Leakage audit: shuffled-label AUC 0.49; 16 automated tests</li>
+</ul></div></div></div>
+
+<div class="s"><h2>RQ1 &mdash; The gap depends on the model</h2>
+<table><tr><th>Features</th><th>Model</th><th>d28 AUC</th><th>gap</th><th>d56 AUC</th><th>gap</th></tr>
+<tr><td>A (20)</td><td>LR</td><td>0.614</td><td>0.001</td><td>0.637</td><td>0.009</td></tr>
+<tr><td>A (20)</td><td>LightGBM</td><td>0.609</td><td>0.022</td><td>0.640</td><td>0.021</td></tr>
+<tr><td>A (20)</td><td>RF</td><td>0.615</td><td>0.017</td><td>0.649</td><td>0.014</td></tr>
+<tr><td>B (12)</td><td>LR</td><td>0.632</td><td>0.002</td><td>0.655</td><td>0.002</td></tr>
+<tr><td>B (12)</td><td>LightGBM</td><td>0.619</td><td>0.018</td><td>0.625</td><td>0.038</td></tr>
+<tr><td>B (12)</td><td>RF</td><td>0.626</td><td>0.012</td><td>0.635</td><td>0.025</td></tr></table>
+<ul style="font-size:22px"><li>Tuned LR: gap close to zero. Tree models: about 0.01&ndash;0.04.</li>
+<li>Consistent with capacity: shallow RF gap 0.002, deep RF 0.025. More tuning changes AUC by &le; 0.009.</li>
+<li>Partial replication of Lim: mixed 0.707 (0.716), unseen 0.673 (0.661).</li></ul></div>
+
+<div class="s"><h2>RQ2 &mdash; Course-relative features: small, not established</h2>
+<div class="cols"><div><img src="../report/fig_r1_auc_cutoffs.png"></div><div><ul style="font-size:22px">
+<li>LR: B &minus; A = <b>+0.018</b> at day 28 and 56, same in all 5 seeds</li>
+<li>Trees: gain at day 28, reversed at day 56</li>
+<li>By offering: B wins 15 of 22 (<i>p</i> = 0.028)</li>
+<li class="hl">By course: B wins <b>4 of 7</b>; bootstrap interval &minus;0.002 to 0.033</li>
+<li>Largest gain in GGG (first assessment due day 61): 0.524 &rarr; 0.597</li>
+<li>Percentile block carries most of the gain</li></ul></div></div></div>
+
+<div class="s"><h2>RQ3 &mdash; Compression did not help</h2>
+<div class="cols"><div><img src="../report/fig_r3_pca.png"></div><div><ul style="font-size:21px">
+<li>PCA, PPCA, LDA below summary features A at every cutoff</li>
+<li>Raw matrix C (0.553) is no better than PCA (0.561): information loss is <b>not</b> the cause</li>
+<li>PCA on dense A (20&rarr;10): same as A &mdash; fewer features are not harmful in themselves</li>
+<li>Only component 1 (17% variance) carries signal; component 2 is mostly the course</li>
+<li>Consistent with a click matrix holding little course-independent signal</li></ul></div></div></div>
+
+<div class="s"><h2>Metrics: what the model can and cannot do</h2>
+<div class="cols"><div><img src="../report/fig_r2_pr.png"></div><div><ul style="font-size:21px">
+<li>F1 &asymp; flag-everyone F1 (0.288 vs 0.26&ndash;0.31) &rarr; nearly uninformative</li>
+<li>Accuracy misleading: predicting nobody scores 0.83</li>
+<li>Flag top 20% of a course: precision 0.28 vs 0.17 by chance; finds 32% of leavers (day 28)</li>
+<li>Models find leavers within 14 days (AUC 0.76&ndash;0.82), not later ones</li>
+<li>GGG: 74% of leavers look like stayers at day 28</li>
+<li class="hl">A support-prioritisation aid, not a judgement of individuals</li></ul></div></div></div>
+
+<div class="s"><h2>Why trees lose more: schedule reliance</h2>
+<div class="cols"><div><img src="../report/fig_r5_shap.png"></div><div><ul style="font-size:21px">
+<li>SHAP rankings similar in training and new course (Spearman 0.64&ndash;0.85)</li>
+<li>But schedule feature <i>n_due</i>: mean |SHAP| 0.08 &rarr; 0.21 on a new course</li>
+<li>LR coefficients on B keep their sign in 92% of features (70% for A)</li>
+<li>Association, not a causal test</li></ul></div></div></div>
+
+<div class="s"><h2>Additional tests (all reported)</h2>
+<table style="font-size:23px"><tr><th>Test</th><th style="text-align:left">Result</th></tr>
+<tr><td>B with reference from 50 students / pooled training courses</td><td style="text-align:left">AUC 0.631 / 0.621 (A 0.609, B 0.631) at day 28</td></tr>
+<tr><td>Meta-features, CORAL, course ensembles, trend features</td><td style="text-align:left">up to +0.013 on A; none on B</td></tr>
+<tr><td>Target = withdrawal within 14 days</td><td style="text-align:left">AUC 0.71&ndash;0.77; gap &minus;0.005 to +0.001 (different task)</td></tr>
+<tr><td>KDD Cup 2015 (39 courses) &amp; XuetangX (19 courses), untuned, 1 seed</td><td style="text-align:left">Gap ~0; <b>B not better than A</b> (LR &minus;0.003 to &minus;0.020)</td></tr>
+<tr><td>Subgroups (descriptive)</td><td style="text-align:left">AUC differs by age, education, IMD; flag rates differ</td></tr></table>
+<p class="note" style="font-size:21px">Other datasets differ in outcome and features (no assessments): a supplementary check, not a replication.</p></div>
+
+<div class="s"><h2>Conclusion and limitations</h2>
+<ul>
+<li><b>RQ1</b>: tuned LR loses almost nothing on a new course; trees lose about 0.02.</li>
+<li><b>RQ2</b>: course-relative features give a small LR gain (+0.018) that is not established at course level and did not appear on two other datasets.</li>
+<li><b>RQ3</b>: compression lowered AUC in every seed.</li>
+<li>Absolute AUC is modest (0.60&ndash;0.66); differences between representations are small.</li>
+</ul>
+<p class="note" style="font-size:20px"><b>Limitations</b>: one institution, 7 courses; B uses the test offering&rsquo;s feature distribution (checked with a cold-start test); other datasets untuned, one seed.<br>
+<b>Future work</b>: more courses and datasets, time-ordered evaluation, formal subgroup analysis.<br>
+AI tool use (Claude) is stated in the report. Code, seeds and package versions: repository README.</p></div>
+</body></html>

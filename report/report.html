@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Which Features Transfer? Early Withdrawal Prediction on Unseen Courses</title>
+<style>
+  @page { size: 8.5in 11in; margin: 0.75in 0.625in 0.8in 0.625in; }
+  html { font-family: "Times New Roman", Times, serif; font-size: 10pt; line-height: 1.2; color: #000; }
+  body { margin: 0; }
+  .title { column-span: all; text-align: center; margin: 0 0 6pt 0; }
+  .title h1 { font-size: 17pt; line-height: 1.12; font-weight: bold; margin: 0 0 5pt 0; }
+  .title .au { font-size: 10.5pt; margin: 0; }
+  .title .af { font-size: 9pt; font-style: italic; margin: 0; }
+  .cols { column-count: 2; column-gap: 0.25in; text-align: justify; hyphens: auto; }
+  h2 { font-size: 10pt; font-weight: normal; text-transform: uppercase; text-align: center; margin: 7pt 0 3pt 0; letter-spacing: 0.02em; break-after: avoid; }
+  h3 { font-size: 10pt; font-weight: normal; font-style: italic; margin: 4pt 0 1pt 0; break-after: avoid; }
+  p { margin: 0 0 3.5pt 0; text-indent: 0; }
+  .abs { font-weight: bold; font-size: 9pt; }
+  .abs i { font-weight: bold; }
+  figure { margin: 3pt 0 5pt 0; break-inside: avoid; text-align: center; }
+  figure img { width: 100%; display: block; }
+  figcaption, .cap { font-size: 8pt; line-height: 1.12; text-align: justify; margin-top: 1pt; }
+  .cap { text-align: center; margin: 4pt 0 2pt 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 7.6pt; margin: 0 0 4pt 0; break-inside: avoid; }
+  th, td { padding: 0.6pt 2pt; text-align: right; }
+  th:first-child, td:first-child, th.l, td.l { text-align: left; }
+  thead tr { border-top: 0.8pt solid #000; border-bottom: 0.5pt solid #000; }
+  tbody tr:last-child { border-bottom: 0.8pt solid #000; }
+  tr.sep td { border-top: 0.4pt solid #888; }
+  .refs { font-size: 8pt; line-height: 1.1; text-align: left; hyphens: manual; }
+  .refs p { padding-left: 1.7em; text-indent: -1.7em; margin: 0 0 1.5pt 0; }
+</style>
+</head>
+<body>
+<div class="title">
+  <h1>Which Features Transfer? Summary, Course-Relative, and Compressed Representations for Early Withdrawal Prediction on Unseen Courses</h1>
+  <p class="au">SungHyun Lee</p>
+  <p class="af">San Diego State University, CSC 586 Data Mining (Dr. Debesh Jha), individual project</p>
+</div>
+
+<div class="cols">
+<p class="abs"><i>Abstract</i>—Early-warning models are trained on past courses and used on new ones, yet they are usually evaluated on random splits. Using the Open University Learning Analytics Dataset (7 courses, 22 offerings, 32,593 enrollments), I predict withdrawal after cutoff days 0–56 and compare summary features, course-relative features, a daily click matrix, and its PCA, probabilistic PCA and LDA compressions. Models are tuned inside the training courses only and tested on mixed and leave-one-course-out splits. Averaged per course, a tuned logistic regression shows almost no loss on an unseen course (gap 0.00–0.01 AUC), while LightGBM and random forest lose about 0.02 from day 28. Course-relative features raise logistic-regression AUC by 0.018, but the gain is not established at course level (4 of 7 courses) and did not appear in a supplementary check on two other MOOC datasets. Compression lowered AUC in every seed. Absolute AUC is modest (0.60–0.66), differences between representations are small, and F1 is close to that of flagging everyone.</p>
+<p class="abs"><i>Index Terms</i>—early warning, learning analytics, domain shift, dimensionality reduction, explainability</p>
+
+<h2>I. Introduction</h2>
+<p>Online courses lose many students to early withdrawal, and an early-warning model can direct support to those at risk. A new course, however, has no history of its own, so a deployed model is trained on other courses and must work on a course it has never seen. Courses differ in assessment schedules, activity and withdrawal rates, which can break a model that looked good on a random split.</p>
+<p>Lim [1] benchmarked this transfer on the same data with fixed, untuned models: at day 28 the AUROC fell from 0.716 on mixed folds to 0.661 on unseen courses, and adding submission features hurt, which was attributed to different assessment schedules but not tested. This project asks (RQ1) how large the gap is when models are tuned, (RQ2) which representation transfers best, and (RQ3) whether fewer features or less compute keep the performance.</p>
+<p><b>Contributions.</b> (i) A controlled comparison of four representations under unseen-course evaluation with tuning inside the training courses. (ii) A per-course evaluation showing that the gap depends on how it is measured. (iii) Course-relative features as a test of the schedule explanation. (iv) Diagnostics for PCA, PPCA and LDA, an explainability analysis, a leakage audit, and a supplementary check on two other MOOC datasets.</p>
+
+<h2>II. Related Work</h2>
+<p>Cross-course transfer in learning analytics is usually studied with random or time-based splits. Lim [1] combined course-disjoint and student-disjoint testing on OULAD [2] with calibration analysis, and is the benchmark replicated here. In MOOCs, transfer across courses has been approached with models adapted from earlier courses [9], [10], learned representations of click sequences [11], and course meta-data [12]; I test the two cheapest of these ideas in Section VI-F. PCA reduces dimension by variance; probabilistic PCA (PPCA) [6] fits the same model by maximum likelihood and handles missing entries, which matters because a course lacks some activity types. For imbalanced targets, precision–recall analysis is more informative than ROC alone [8]. I use SHAP [5] for explanation.</p>
+
+<h2>III. Dataset</h2>
+<p>OULAD [2] (CC BY 4.0) covers 7 courses in 22 offerings (2013–2014): 32,593 enrollments of 28,785 students and about 10.7 million click records. The target is final result <i>Withdrawn</i> (31.2% of enrollments). Courses differ strongly: withdrawal rate 11.5–44.5%, first assessment due on day 12–61, and 7–18 activity types.</p>
+<p><b>Prediction task.</b> For a cutoff day <i>d</i>, the sample is every student registered by <i>d</i> who has not withdrawn by <i>d</i>; the label is withdrawal after <i>d</i>. Day 0 is the official course start. Cutoffs are 0, 7, 14, 28, 42 and 56 (29,170 students with 23.7% positives at day 0, down to 26,419 with 15.1% at day 56). 102 enrollments with inconsistent label dates are excluded. Only records dated up to <i>d</i> are used. Assessment scores are excluded because their release date is unknown, and demographics are excluded for fairness.</p>
+<p><b>Representations.</b> <i>A</i> (20 features): background, click counts, active days, recent activity, submissions and the course schedule. <i>B</i> (12): the same information relative to the student's own offering, such as the click percentile among classmates, the share of due assignments submitted and the share late. <i>C</i>: clicks per day for 20 activity types from day −25 to <i>d</i> (520–1,640 columns; activity types a course lacks are missing, not zero). <i>D</i>: C compressed by PCA (k = 10–100, or 90/95/99% variance), PPCA fitted by EM with missing cells, and one-component LDA.</p>
+
+<h2>IV. Methodology</h2>
+<p>Models are logistic regression (LR), random forest (RF) and LightGBM with class weights. Hyperparameters are tuned by random search scored on PR-AUC inside the training rows only (LR: C; RF: depth, leaf size; LightGBM: leaves, learning rate, trees, leaf size), with inner folds of whole courses in the unseen setting. A larger budget (LightGBM 25, RF 12 configurations) and a strongly regularised space were tried as sensitivity checks. Scores are calibrated by Platt scaling [7] fitted on training out-of-fold predictions, and the F1 decision threshold is also chosen on training data. PCA, PPCA and LDA are fitted on training rows only. Software: scikit-learn [3], LightGBM [4], SHAP [5]; random seeds are fixed (42, plus seeds 1–5 for repeats).</p>
+
+<h2>V. Experimental Setup</h2>
+<p><b>Splits.</b> <i>Mixed</i>: 5-fold cross-validation over all courses, grouped by student. <i>Unseen</i>: train on six courses, test on the seventh, and remove from training every student who also appears in the test course. The gap is the mixed minus the unseen score.</p>
+<p><b>Metrics.</b> The primary metric is the mean over courses of the per-course ROC-AUC, because pooling courses mixes ranking with base-rate differences: a baseline that knows only each course's withdrawal rate scores a pooled AUC of 0.611 on mixed folds but 0.405 on unseen courses. I also report PR-AUC, Brier score, calibration error, precision, recall, F1 at the training-chosen threshold, precision and recall when the 20% highest-risk students of a course are flagged, accuracy, balanced accuracy and MCC. <b>Baselines:</b> course prior, total clicks only, registration only. Uncertainty: student-cluster bootstrap and course-level tests (22 offerings, 7 courses).</p>
+
+<h2>VI. Results and Discussion</h2>
+<h3>A. Replication and the mixed–unseen gap (RQ1)</h3>
+<p>With Lim's target (Fail or Withdrawn) and untuned models, mixed AUROC is 0.707 (reported 0.716) and unseen 0.673 (0.661); I call this a partial replication and did not tune to match. With the withdrawal target and tuned models, the gap is near zero for LR and 0.01–0.04 for tree models (Table I). For A it is small before day 28 and grows afterwards. The fixed-capacity sweep is consistent with a capacity explanation: at day 28 and 56 the gap of a shallow RF is 0.002 and 0.000, but of a deep RF 0.025 and 0.023, and of a large LightGBM 0.022 and 0.032. A larger tuning budget changes AUC by at most 0.009, so the gap is not caused by too little tuning.</p>
+
+<p class="cap"><b>TABLE I.</b> Unseen-course AUC and mixed–unseen gap (mean of 5 seeds)</p>
+<table>
+<thead><tr><th>Features</th><th>Model</th><th>d=28 AUC</th><th>gap</th><th>d=56 AUC</th><th>gap</th></tr></thead>
+<tbody>
+<tr><td>A (20)</td><td class="l">LR</td><td>0.614</td><td>0.001</td><td>0.637</td><td>0.009</td></tr>
+<tr><td>A (20)</td><td class="l">LightGBM</td><td>0.609</td><td>0.022</td><td>0.640</td><td>0.021</td></tr>
+<tr><td>A (20)</td><td class="l">RF</td><td>0.615</td><td>0.017</td><td>0.649</td><td>0.014</td></tr>
+<tr class="sep"><td>B (12)</td><td class="l">LR</td><td>0.632</td><td>0.002</td><td>0.655</td><td>0.002</td></tr>
+<tr><td>B (12)</td><td class="l">LightGBM</td><td>0.619</td><td>0.018</td><td>0.625</td><td>0.038</td></tr>
+<tr><td>B (12)</td><td class="l">RF</td><td>0.626</td><td>0.012</td><td>0.635</td><td>0.025</td></tr>
+</tbody></table>
+
+<h3>B. Which representation transfers (RQ2)</h3>
+<p>Course-relative features raise LR AUC by 0.018 at both day 28 and 56 (identical in all 5 seeds), mostly where the first assessment is late: in GGG (first due day 61) AUC rises from 0.524 to 0.597 (Table III). For trees the benefit appears only up to day 28 and reverses at day 56 (LightGBM −0.016, RF −0.014). Counted by course rather than student, B beats A in 15 of 22 offerings (Wilcoxon <i>p</i> = 0.028) but in only 4 of 7 courses (course-bootstrap interval −0.002 to 0.033), so the effect is suggestive, not established; a difference of 0.01&ndash;0.02 AUC is also small in practical terms. The C, PCA, PPCA and LDA representations are below A at every cutoff (Fig. 1, Table II).</p>
+
+<p class="cap"><b>TABLE III.</b> Per-course AUC at day 28, logistic regression, unseen course</p>
+<table>
+<thead><tr><th>Course</th><th>First due</th><th>Withdraw</th><th>A</th><th>B</th><th>B−A</th></tr></thead>
+<tbody>
+<tr><td>AAA</td><td>day 19</td><td>16.8%</td><td>0.643</td><td>0.635</td><td>−0.008</td></tr>
+<tr><td>BBB</td><td>day 12</td><td>30.2%</td><td>0.611</td><td>0.619</td><td>+0.008</td></tr>
+<tr><td>CCC</td><td>day 18</td><td>44.5%</td><td>0.622</td><td>0.621</td><td>−0.002</td></tr>
+<tr><td>DDD</td><td>day 20</td><td>35.9%</td><td>0.638</td><td>0.651</td><td>+0.013</td></tr>
+<tr><td>EEE</td><td>day 33</td><td>24.6%</td><td>0.617</td><td>0.658</td><td>+0.040</td></tr>
+<tr><td>FFF</td><td>day 19</td><td>31.0%</td><td>0.644</td><td>0.647</td><td>+0.002</td></tr>
+<tr><td>GGG</td><td>day 61</td><td>11.5%</td><td>0.524</td><td>0.597</td><td>+0.073</td></tr>
+</tbody></table>
+
+<figure><img src="fig_r1_auc_cutoffs.png" alt="AUC by cutoff"><figcaption><b>Fig. 1.</b> Unseen-course AUC of logistic regression by cutoff day. B is best; every compression is below the summary features and LDA is near chance. Error bars (A, B): SD over 5 seeds.</figcaption></figure>
+
+<p class="cap"><b>TABLE II.</b> Unseen courses, logistic regression, per-course means (seed 42). P@20: precision when flagging the 20% highest-risk students of each course</p>
+<table>
+<thead><tr><th>Features</th><th>AUC</th><th>PR-AUC</th><th>F1</th><th>P@20</th><th>MCC</th><th>Bal.acc</th></tr></thead>
+<tbody>
+<tr><td colspan="7" class="l"><i>Day 28 (positive rate 0.172)</i></td></tr>
+<tr><td>A summary</td><td>0.614</td><td>0.256</td><td>0.256</td><td>0.271</td><td>0.117</td><td>0.561</td></tr>
+<tr><td>B course-rel.</td><td>0.632</td><td>0.265</td><td>0.274</td><td>0.279</td><td>0.129</td><td>0.570</td></tr>
+<tr><td>C click matrix</td><td>0.553</td><td>0.193</td><td>0.287</td><td>0.188</td><td>0.022</td><td>0.505</td></tr>
+<tr><td>D PCA (k=50)</td><td>0.561</td><td>0.196</td><td>0.290</td><td>0.198</td><td>0.055</td><td>0.525</td></tr>
+<tr><td>D PPCA (k=50)</td><td>0.565</td><td>0.198</td><td>0.286</td><td>0.195</td><td>0.058</td><td>0.525</td></tr>
+<tr><td>Course prior</td><td>0.500</td><td>0.172</td><td>0.000</td><td>0.171</td><td>0.000</td><td>0.500</td></tr>
+<tr class="sep"><td colspan="7" class="l"><i>Day 56 (positive rate 0.144)</i></td></tr>
+<tr><td>A summary</td><td>0.637</td><td>0.235</td><td>0.299</td><td>0.252</td><td>0.154</td><td>0.597</td></tr>
+<tr><td>B course-rel.</td><td>0.655</td><td>0.245</td><td>0.312</td><td>0.254</td><td>0.161</td><td>0.607</td></tr>
+<tr><td>C click matrix</td><td>0.558</td><td>0.163</td><td>0.247</td><td>0.170</td><td>0.029</td><td>0.514</td></tr>
+<tr><td>D PCA (k=50)</td><td>0.592</td><td>0.190</td><td>0.267</td><td>0.189</td><td>0.097</td><td>0.559</td></tr>
+<tr><td>D PPCA (k=50)</td><td>0.590</td><td>0.190</td><td>0.266</td><td>0.190</td><td>0.091</td><td>0.556</td></tr>
+</tbody></table>
+<p><b>Metrics.</b> F1 is nearly uninformative here. Flagging every student gives F1 = 0.288 (day 28) and 0.247 (day 56), about the F1 of the models (0.26–0.31); C reaches F1 0.287 only by flagging nearly everyone (accuracy 0.23, MCC 0.02). Accuracy is also misleading: predicting nobody scores 0.83. AUC, PR-AUC, MCC and precision at a fixed workload separate the representations. At a 20% workload B reaches a precision of 0.28 against 0.17 by chance and finds 32% of leavers at day 28 (Fig. 2); C and PPCA lie on the no-skill line.</p>
+
+<figure><img src="fig_r2_pr.png" alt="PR curves"><figcaption><b>Fig. 2.</b> Precision–recall curves, day 28, unseen courses, logistic regression (AP = average precision). B is above A; the click matrix and PPCA are at the no-skill line.</figcaption></figure>
+
+<h3>C. Why compression does not help (RQ3)</h3>
+<p>Four explanations were tested with LR at day 28 and 56 (Fig. 3). <i>Compression loses information:</i> not supported; the raw matrix C scores 0.553 and 0.558, no better than PCA (0.561, 0.592). <i>Compression is harmful in itself, e.g. too few features:</i> not supported; PCA applied to the dense set A (20 to 10 components) scores 0.614 and 0.636 against 0.614 and 0.637 for A. <i>Variance is not relevance:</i> consistent with the data; the first component (17% of variance, overall activity) is the only one with signal (held-out |AUC−0.5| ≈ 0.09), the second is mainly the course (28% of its variance), and AUC falls as components are added (k = 1: 0.590, 10: 0.572, 50: 0.561). <i>Supervised column choice:</i> the 50 columns with the best training AUC score 0.574 and 0.611, better than PCA but still below A. This suggests that the click matrix holds little course-independent signal. B uses fewer features than A (12 vs 20) with equal or higher AUC, while PCA, PPCA and LDA also cost more compute than the raw matrix; feature reduction helped only when the features were chosen with the outcome in mind (B). PPCA is below A in all seeds (mean difference −0.03 to −0.07, least negative single seed −0.024; all six bootstrap intervals exclude zero). LDA gives one component and is weakest (0.53–0.57), overfitting the labels.</p>
+
+<figure><img src="fig_r3_pca.png" alt="PCA diagnosis"><figcaption><b>Fig. 3.</b> AUC against number of PCA components of the click matrix (solid), the raw matrix (cross) and the summary features A (dotted). More components do not help.</figcaption></figure>
+
+<h3>D. Explainability</h3>
+<p>SHAP of a LightGBM in the training courses and in a held-out course (GGG, CCC, EEE) ranks features similarly (Spearman 0.64–0.85), but the schedule feature <i>n_due</i> gains weight on the new course (mean |SHAP| 0.08 to 0.21; Fig. 4): trees partly rely on course-specific schedule information. LR coefficients on B keep the same sign in all seven held-out fits for 92% of the features (70% for A; Fig. 5). Stable weights are consistent with the linear model transferring, and schedule dependence with the trees losing more; removing absolute schedule information (B) helped LR but not the trees at day 56. These are associations, not tests of cause.</p>
+
+<figure><img src="fig_r5_shap.png" alt="SHAP"><figcaption><b>Fig. 4.</b> Mean |SHAP| of a LightGBM on A in the training courses and in the held-out course (average of GGG, CCC, EEE). The schedule feature <i>n_due</i> gains weight on the new course.</figcaption></figure>
+
+<figure><img src="fig_r4_coef.png" alt="LR coefficients"><figcaption><b>Fig. 5.</b> Standardised LR coefficients on B at day 28, one dot per held-out course. Signs and sizes are stable across courses.</figcaption></figure>
+
+<h3>E. Tuning, errors and leakage</h3>
+<p><b>Tuning.</b> A strongly regularised search space lets trees match LR on A (day 28: RF 0.623 vs LR 0.614; day 56: 0.651 vs 0.637) but not on B, where LR stays best or tied (0.631 and 0.654). The tree gap narrows (LightGBM on B, day 56: 0.038 to 0.031) without reaching the LR level. <b>Errors.</b> The models find students who leave within 14 days (AUC 0.76–0.82) but not later leavers. In GGG, 74% of leavers (143 of 192) look like stayers in the click data at day 28, and the predicted rate is 11.8% against 7.9% observed: a global calibrator cannot remove base-rate shifts between courses. <b>Leakage audit.</b> Features use records up to <i>d</i> only and test-course students are absent from training (16 automated tests); PCA, PPCA, tuning, calibration and the F1 threshold use training data only; with shuffled labels AUC is 0.49. Training only on earlier offerings lowers AUC by 0.005–0.035, so the main numbers are mildly optimistic. B uses the within-offering distribution of the test course (features only, no labels), so a brand-new course would need its first days of data.</p>
+
+<h3>F. Additional tests</h3>
+<p><b>What drives B.</b> The percentile block carries most of B&rsquo;s gain: without it B falls to 0.593 at day 28, below A (0.609), and adding it to A gives 0.620 of B&rsquo;s 0.631 (untuned LR). B stays above A with 1 to 6 training courses (A saturates at two). <b>Cold start.</b> B uses the test offering&rsquo;s own distribution, but percentiles built from only 50 random students give the same AUC (0.631 at day 28; 20 students: 0.621), and with the pooled training courses as reference (no information from the new course) B still reaches 0.621 and 0.643, about half and a third of its gain over A. <b>Ideas from MOOC transfer work.</b> Course meta-features do not help (0.630), adding 200 labelled students of the new course changes AUC by +0.003 (B), and CORAL alignment or per-course ensembles lift A (to 0.617&ndash;0.619) but not B, so they reproduce part of what B does; keeping only sign-consistent features hurts (0.592). <b>Horizon.</b> Changing the target gives the largest difference: predicting withdrawal within the next 14 days gives unseen-course AUC 0.71 (A) and 0.72 (B) at day 28, and 0.74 and 0.77 at day 56, with a mixed&ndash;unseen gap of &minus;0.005 (A) and +0.001 (B) at day 28. This is a different task, not a better score on the same one. <b>Two other datasets.</b> I applied the same split protocol (untuned models, one seed) to KDD Cup 2015 (39 courses, 72,395 students) and XuetangX (19 courses, 23,839 students; processed data from Zenodo record 5913337). Their outcomes (10-day inactivity; a supplied dropout flag) and features (event counts, no assessments) differ from OULAD, so this is not a replication. The unseen-course gap was 0.00&ndash;0.01 for all models (0.02 for LightGBM on B in the recently active XuetangX subset). B was not better than A: for LR it was lower by 0.006&ndash;0.010 (KDD Cup) and 0.003&ndash;0.020 (XuetangX), with B ahead in 9&ndash;13 of 39 and 2&ndash;6 of 19 courses. PCA was below A in KDD Cup, and for LR but not LightGBM in XuetangX. In KDD Cup my first risk set gave AUC 0.99 because most students had already stopped, so I restricted it to recently active students after seeing this. <b>Subgroups.</b> At day 28 (B) AUC is lower for students under 35 (0.622 vs 0.650), lower-education (0.624 vs 0.666) and the most deprived IMD third (0.610 vs 0.645); men are flagged more than women (35.9% vs 30.2%) and students with a disability more than others (37.7% vs 32.9%), partly because their withdrawal rates are higher. These tests are single-seed without intervals, and the subgroup results are descriptive, not a fairness verdict.</p>
+
+<h3>G. Limitations</h3>
+<p>One institution and seven courses give low power at course level; B helps in 4 of 7 courses; absolute AUC is 0.60–0.66; replication of [1] is partial because the targets differ; the two other datasets differ in outcome and features and were run untuned with one seed; subgroup results are descriptive only. The model can prioritise support, not judge individuals.</p>
+
+<h2>VII. Conclusion and Future Work</h2>
+<p>Under unseen-course evaluation, a simple model with features that mean the same in every course lost little, and more flexible models did not do better. In these data, tuned logistic regression loses almost nothing on a new course. Course-relative features gave a small gain on OULAD that is not established at course level and was not seen on two other MOOC datasets, and compressing clicks with PCA, PPCA or LDA did not help, which is consistent with the click matrix carrying little transferable signal. Future work: a second dataset and cross-dataset tests, time-ordered evaluation as the primary setting, course-relative features from only the first days of a new course, and a formal subgroup fairness analysis with intervals.</p>
+
+<h2>Use of AI Tools</h2>
+<p>An AI assistant (Anthropic's Claude) was used to help write and debug the analysis code, to run and summarise experiments, and to draft and edit this report. I specified the research questions and design, reviewed the code and results, and checked the reported numbers against the output files in the repository; I take responsibility for the content.</p>
+
+<h2>References</h2>
+<div class="refs">
+<p>[1] M. Lim, "Student-disjoint cross-module benchmarking for calibrated early warning in online learning," <i>Int. J. Adv. Comput. Sci. Appl. (IJACSA)</i>, vol. 17, no. 9, pp. 617–623, 2026.</p>
+<p>[2] J. Kuzilek, M. Hlosta, and Z. Zdrahal, "Open University Learning Analytics dataset," <i>Scientific Data</i>, vol. 4, Art. no. 170171, 2017.</p>
+<p>[3] F. Pedregosa <i>et al.</i>, "Scikit-learn: Machine learning in Python," <i>J. Mach. Learn. Res.</i>, vol. 12, pp. 2825–2830, 2011.</p>
+<p>[4] G. Ke <i>et al.</i>, "LightGBM: A highly efficient gradient boosting decision tree," in <i>Proc. NeurIPS</i>, 2017, pp. 3146–3154.</p>
+<p>[5] S. M. Lundberg and S.-I. Lee, "A unified approach to interpreting model predictions," in <i>Proc. NeurIPS</i>, 2017, pp. 4765–4774.</p>
+<p>[6] M. E. Tipping and C. M. Bishop, "Probabilistic principal component analysis," <i>J. R. Stat. Soc. B</i>, vol. 61, no. 3, pp. 611–622, 1999.</p>
+<p>[7] J. Platt, "Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods," in <i>Advances in Large Margin Classifiers</i>, MIT Press, 1999, pp. 61–74.</p>
+<p>[8] T. Saito and M. Rehmsmeier, "The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets," <i>PLoS ONE</i>, vol. 10, no. 3, e0118432, 2015.</p>
+<p>[9] S. Boyer and K. Veeramachaneni, "Transfer learning for predictive models in massive open online courses," in <i>Proc. AIED</i>, 2015, pp. 54&ndash;63.</p>
+<p>[10] S. Boyer and K. Veeramachaneni, "Robust predictive models on MOOCs: Transferring knowledge across courses," in <i>Proc. EDM</i>, 2016.</p>
+<p>[11] M. Ding, Y. Wang, E. Hemberg and U.-M. O&rsquo;Reilly, "Transfer learning using representation learning in massive open online courses," in <i>Proc. LAK</i>, 2019, pp. 145&ndash;154.</p>
+<p>[12] V. Swamy, M. Marras and T. K&auml;ser, "Meta transfer learning for early success prediction in MOOCs," in <i>Proc. ACM L@S</i>, 2022.</p>
+</div>
+</div>
+</body>
+</html>

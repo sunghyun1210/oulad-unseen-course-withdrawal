@@ -1,0 +1,49 @@
+[1/24] regtune_d56_unseen_5.parquet (204s)
+[2/24] regtune_d28_unseen_5.parquet (205s)
+[3/24] regtune_d56_unseen_1.parquet (211s)
+[4/24] regtune_d56_unseen_3.parquet (211s)
+[5/24] regtune_d28_unseen_1.parquet (214s)
+[6/24] regtune_d28_unseen_3.parquet (215s)
+[7/24] regtune_d56_unseen_2.parquet (219s)
+[8/24] regtune_d28_unseen_2.parquet (223s)
+[9/24] regtune_d56_unseen_4.parquet (232s)
+[10/24] regtune_d28_unseen_4.parquet (236s)
+[11/24] regtune_d56_unseen_6.parquet (240s)
+[12/24] regtune_d28_unseen_6.parquet (242s)
+[13/24] regtune_d56_mixed_2.parquet (251s)
+[14/24] regtune_d56_mixed_0.parquet (252s)
+[15/24] regtune_d56_mixed_4.parquet (252s)
+[16/24] regtune_d56_mixed_3.parquet (252s)
+[17/24] regtune_d56_mixed_1.parquet (253s)
+[18/24] regtune_d56_unseen_0.parquet (255s)
+[19/24] regtune_d28_mixed_4.parquet (256s)
+[20/24] regtune_d28_mixed_3.parquet (257s)
+[21/24] regtune_d28_mixed_1.parquet (257s)
+[22/24] regtune_d28_unseen_0.parquet (258s)
+[23/24] regtune_d28_mixed_0.parquet (258s)
+[24/24] regtune_d28_mixed_2.parquet (259s)
+ d rep     model  mixed  unseen   gap
+28   A LGBM_main  0.628   0.608 0.020
+28   A  LGBM_reg  0.633   0.611 0.021
+28   A   LR_fine  0.615   0.614 0.000
+28   A   LR_main  0.615   0.614 0.000
+28   A   RF_main  0.631   0.616 0.015
+28   A    RF_reg  0.633   0.623 0.010
+28   B LGBM_main  0.631   0.614 0.016
+28   B  LGBM_reg  0.640   0.629 0.011
+28   B   LR_fine  0.635   0.631 0.003
+28   B   LR_main  0.635   0.632 0.002
+28   B   RF_main  0.640   0.625 0.015
+28   B    RF_reg  0.634   0.626 0.008
+56   A LGBM_main  0.661   0.637 0.023
+56   A  LGBM_reg  0.664   0.648 0.017
+56   A   LR_fine  0.647   0.637 0.010
+56   A   LR_main  0.647   0.637 0.010
+56   A   RF_main  0.665   0.651 0.014
+56   A    RF_reg  0.664   0.651 0.013
+56   B LGBM_main  0.660   0.621 0.038
+56   B  LGBM_reg  0.671   0.640 0.031
+56   B   LR_fine  0.657   0.654 0.003
+56   B   LR_main  0.657   0.655 0.002
+56   B   RF_main  0.662   0.637 0.025
+56   B    RF_reg  0.661   0.637 0.024

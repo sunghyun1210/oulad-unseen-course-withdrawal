@@ -17,7 +17,7 @@ Generated caches (`cache/`) are rebuilt by `s01_setup.py` and `s03_features.py`.
 | `src/features.py` | feature construction for a cutoff day d (A summary, B course-relative, C click matrix) |
 | `src/ppca.py` | probabilistic PCA by EM with structurally missing columns |
 | `src/evalkit.py` | splits (mixed / unseen course), representations (PCA, PPCA fitted on train only), tuning, Platt calibration, metrics |
-| `src/s01_setup.py` ... `s19_lda_summary.py` | numbered pipeline steps (see below) |
+| `src/s01_setup.py` ... `s23_explain_summary.py` | numbered pipeline steps (see below) |
 | `notebook/01..05_*.ipynb` | readable walk-through; they read cached data and saved results only |
 | `tests/test_core.py` | 15 tests: counts, risk set, no feature leakage, split disjointness, PPCA recovery |
 | `results/`, `results/figures/` | result tables and figures |
@@ -52,9 +52,24 @@ Generated caches (`cache/`) are rebuilt by `s01_setup.py` and `s03_features.py`.
 .venv\Scripts\python.exe src\s17_ablate_summary.py
 .venv\Scripts\python.exe src\s18_tuned_summary.py
 .venv\Scripts\python.exe src\s19_lda_summary.py
-.venv\Scripts\python.exe toolsuild_notebooks.py    # regenerate notebooks, then execute them with nbconvert
+.venv\Scripts\python.exe src\s20_prf_pr.py            # precision / recall / F1, PR curves (fig9)
+.venv\Scripts\python.exe src\s21_pca_diagnosis.py     # why PCA/PPCA underperform (fig10)
+.venv\Scripts\python.exe src\s22_reg_tuning.py         # regularised tuning of tree models (~5 min on 24 workers)
+.venv\Scripts\python.exe src\s23_explain_summary.py    # SHAP rank stability, LR coefficient stability (fig11)
+.venv\Scripts\python.exe src\s24_report_figs.py       # figures for the 4-page report (report/)
+.venv\Scripts\python.exe src\s25_build_report.py       # report/report.html -> report/Lee_SungHyun_Project.pdf (needs Edge, pymupdf)
+.venv\Scripts\python.exe src\s26_new_hypotheses.py     # training-course curve, B feature blocks, subgroup audit
+.venv\Scripts\python.exe src\s27_cold_start_b.py       # B with reference distribution from few / no test-course students
+.venv\Scripts\python.exe src\s28_literature_ideas.py   # course meta-features, few-shot adaptation
+.venv\Scripts\python.exe src\s29_new_methods.py        # B+, CORAL, invariant features, ensembles, trend, demographics, short horizon
+# supplementary datasets (not in the repository): Zenodo record 5913337 -> KDDCup15.rar, XuetangX.rar, extract each to its own folder
+.venv\Scripts\python.exe src\s30_kdd_replication.py <KDDCup15 folder>       # KDD Cup 2015, 39 courses (untuned, 1 seed)
+.venv\Scripts\python.exe src\s31_xuetangx_replication.py <XuetangX folder>  # XuetangX, 19 courses (untuned, 1 seed)
+.venv\Scripts\python.exe tools\build_notebooks.py    # regenerate notebooks, then execute them with nbconvert
 .venv\Scripts\python.exe -m pytest tests -q
 ```
+
+Slides: `slides/slides.html` -> `slides/Lee_SungHyun_Slides.pdf` (Edge headless print); script: `docs/presentation_script.md`.
 
 ## Settings actually used
 - Cutoffs d = 0, 14, 28, 56 in the main run (7 and 42 added later). Seed 42 (extensions repeat A and B with five seeds). Target = withdraws after day d. Scores and demographics are not features.

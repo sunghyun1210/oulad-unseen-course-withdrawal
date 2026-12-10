@@ -88,3 +88,34 @@ Mean difference to A (unseen): PPCA -0.031 to -0.068, PCA -0.023 to -0.067, C -0
 ## 10. LDA reference (`ext_lda_summary.csv`, `ext_lda.txt`)
 One-component LDA on the click matrix (fitted on training rows and labels only; missing cells zero), with and without shrinkage, all six cutoffs, mixed and unseen, LR and LightGBM, seed 42.
 Unseen macro AUC 0.51-0.57, below PCA, PPCA and the raw matrix at every cutoff and close to chance from day 28. Mixed-split AUC is also only 0.52-0.57 (overfitting). Fit time 23-300 s summed over folds.
+
+## 11. Precision, recall, F1 and precision-recall curves (`metrics_prf_macro.csv`, `metrics_prf_per_course.csv`, `fig9_pr_curves.png`)
+Requested after the mid-project meeting. Threshold = the maximum-F1 point of the calibrated out-of-fold scores on the TRAINING rows (never the test course). Per-course values, then averaged over courses.
+Unseen courses, day 28 / day 56: F1 is 0.26-0.31 and 0.27-0.31. Flagging every student gives F1 = 2p/(1+p) = 0.288 / 0.247, so F1 at the chosen threshold is about the same as the trivial rule: F1 alone says little here, which is why AUC and PR-AUC are the main metrics.
+At equal workload (flag the 20% highest-risk students in each course), precision is 0.26-0.28 against a prevalence of 0.172 (day 28) and 0.24-0.25 against 0.144 (day 56), i.e. 1.4-1.7 times chance; recall 0.31-0.33 (day 28) and 0.33-0.36 (day 56). Logistic regression on B is slightly best (day 28: precision 0.279, recall 0.325; A: 0.271, 0.309).
+PR curves (fig9, day 28): B above A above the no-skill line; the click matrix C and PPCA k=50 are at the no-skill line (AP 0.160 and 0.171 against prevalence 0.183): the raw clicks carry almost no usable signal on unseen courses. By course (right panel) GGG is at or below its prevalence; CCC and DDD are best.
+
+## 12. Why PCA / PPCA / LDA underperform (`pca_diagnosis.csv`, `pca_components.csv`, `fig10_pca_diagnosis.png`)
+Logistic regression, unseen courses, macro AUC, day 28 / day 56.
+- H1 "compression loses the information in the click matrix": not supported. The raw matrix C (1,080 / 1,640 columns) scores 0.553 / 0.558, PCA k=50 0.561 / 0.592: compression does not make it worse.
+- H2 "compression is harmful in itself / too few features": not supported. PCA applied to the dense summary set A (20 -> 10 components) scores 0.614 / 0.636 against 0.614 / 0.637 for A itself.
+- H3 "variance is not relevance": supported. PC1 (17% of variance, overall activity level) is the only component with signal (held-out |AUC - 0.5| about 0.09); PC2 (3% of variance) is mostly the course (28% of its variance is course identity) and carries no signal. Adding components lowers AUC (day 28: k=1 0.590, k=10 0.572, k=50 0.561, k=200 0.555): the extra components add course-specific noise.
+- H4 "supervised column choice beats variance-ordered components": partly. The 50 columns with the best training AUC score 0.574 / 0.611 against 0.561 / 0.592 for PCA k=50, but still below A (0.614 / 0.637).
+Conclusion: the weakness is the input (a click matrix with little course-independent signal), not the compression. The explanation "too few features" is not what the data show: more components make it worse, and compressing a dense feature set loses nothing.
+
+## 13. Explainability (`explain_shap_rank_stability.csv`, `explain_lr_coefs.csv`, `fig11_explain.png`)
+- SHAP of LightGBM (A, B; held-out GGG, CCC, EEE): the rank order of feature importance in the training courses and in the held-out course agrees (Spearman 0.64-0.85), but the top feature changes in 3 of 6 cases. For A the schedule feature `n_due` is much more important in the held-out course (mean |SHAP| 0.21) than in the training courses (0.08): the tree uses schedule information that differs between courses. For B the same features (`rel_nsub_pct`, `studied_credits`, `late_share` or `rel_recent_clicks_pct`) stay in the top 3 in all three courses.
+- Logistic regression coefficients (standardised, one fit per held-out course, day 28): the sign is identical in all seven fits for 92% of the B features (70% of A) and the spread is small. Stable weights are a direct reason why the linear model transfers.
+
+## 14. Why the three models differ (summary of sections 2, 6, 7, 12, 13)
+1. The mixed - unseen gap grows with model capacity: at day 28 / 56 (A) shallow random forest 0.002 / 0.000, small LightGBM 0.019 / 0.009, deep random forest 0.025 / 0.023, big LightGBM 0.022 / 0.032 (`ext_regular_summary.csv`). A shallow model transfers like logistic regression.
+2. Flexible models rely on course-specific information (SHAP, section 13), mainly schedule features; logistic regression keeps the same weights in every course.
+3. B removes much of the absolute schedule information, which helps the linear model; trees at day 56 lose from it (adding `mean_days_early` or `n_due` back helps a fixed tree, section 7).
+4. A larger tuning budget changes AUC by at most 0.009 (section 6), so the gap is not an artefact of too little tuning.
+
+## 15. Tuning the tree models differently (`ext_reg_tuning_summary.csv`, `s22_reg_tuning.py`)
+Strongly regularised search space (LightGBM 3-8 leaves, min child 100-600, L2 1-100; random forest depth 3-6, leaf 50-400; finer C grid for LR), same protocol, seed 42.
+- Unseen macro AUC, A: day 28 LR 0.614, RF 0.623 (was 0.616), LightGBM 0.611; day 56 LR 0.637, RF 0.651, LightGBM 0.648 (was 0.637). Regularised trees match or beat LR on A (+0.009 at day 28, +0.011 to +0.014 at day 56).
+- Unseen macro AUC, B: day 28 LR 0.631, LightGBM 0.629, RF 0.626; day 56 LR 0.654, LightGBM 0.640, RF 0.637. On B, LR stays best or tied.
+- Gap: regularisation narrows the tree gap (LightGBM, B, day 28 0.016 -> 0.011; day 56 0.038 -> 0.031; RF, A, day 28 0.015 -> 0.010) but not to the LR level (0.000-0.003).
+- Best unseen AUC overall: logistic regression on B (0.631 at day 28, 0.654 at day 56). Single seed; differences below about 0.005 are within seed noise (section 1).
