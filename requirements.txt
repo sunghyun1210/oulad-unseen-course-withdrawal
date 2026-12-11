@@ -12,3 +12,6 @@ pytest==9.1.1
 scikit-learn==1.9.1
 scipy==1.18.1
 shap==0.54.1
+# only for building the report PDF (s25, s24) and the slides (s32)
+PyMuPDF==2.2
+python-pptx==1.0.2

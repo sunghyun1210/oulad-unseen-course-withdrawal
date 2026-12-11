@@ -54,7 +54,7 @@ def slide(n, section, title):
     s = prs.slides.add_slide(blank); s.notes_slide.notes_text_frame.text = notes[n]
     tb(s, .7, .3, 8, .35, [section.upper()], 13, BLUE, True)
     tb(s, .7, .62, 12, .8, [title], 30, NAVY, True)
-    tb(s, 11.9, 7.0, 1.0, .35, [f"{n} / {TOTAL}"], 12, GREY, align=PP_ALIGN.RIGHT)
+    tb(s, 11.9, 7.0, 1.0, .35, [f"{n}"], 12, GREY, align=PP_ALIGN.RIGHT)
     return s
 
 def takeaway(s, text, y=6.3):
@@ -65,10 +65,15 @@ def pic(s, name, x, y, w): s.shapes.add_picture(str(R/"report"/name), Inches(x),
 # 1 title
 s = prs.slides.add_slide(blank); s.notes_slide.notes_text_frame.text = notes[1]
 s.background.fill.solid(); s.background.fill.fore_color.rgb = NAVY
-tb(s, .8, 1.3, 12, .5, ["EARLY WITHDRAWAL PREDICTION · OPEN UNIVERSITY DATA (OULAD)"], 17, LBLUE, True)
-tb(s, .8, 1.9, 12, 2.4, ["Early Warning for a New Course:", "How Much Is Lost, and What Helps?"], 50, WHITE, True, after=2)
-tb(s, .8, 4.3, 12, 1.2, ["Which student features transfer when a model meets a course it has never seen"], 24, RGBColor(0xDB, 0xE8, 0xF5))
-tb(s, .8, 5.8, 12, 1.2, ["SungHyun Lee · CSC 586 Data Mining Methods", "Instructor: Dr. Debesh Jha · Individual project"], 18, RGBColor(0xC5, 0xD6, 0xE8))
+tb(s, .8, .7, 12, .5, ["EARLY WITHDRAWAL PREDICTION · OPEN UNIVERSITY DATA (OULAD)"], 17, LBLUE, True)
+tb(s, .8, 1.2, 12, 2.0, ["Early Warning for a New Course:", "How Much Is Lost, and What Helps?"], 48, WHITE, True, after=2)
+tb(s, .8, 3.25, 12, .6, ["Which student features transfer when a model meets a course it has never seen"], 22, RGBColor(0xDB, 0xE8, 0xF5))
+for i, (h, d, c) in enumerate((("Train on past courses", "outcomes known", WHITE), ("Test on an unseen course", "no outcomes yet", ORANGE), ("How much is lost?", "gap = mixed − unseen AUC", WHITE))):
+    b = box(s, .8 + i*4.1, 4.2, 3.4, 1.15, WHITE, c)
+    label(b, [[(h, True)], d], 18, INK)
+    if i < 2:
+        ar = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(4.28 + i*4.1), Inches(4.58), Inches(.4), Inches(.38)); ar.fill.solid(); ar.fill.fore_color.rgb = LBLUE; ar.line.fill.background()
+tb(s, .8, 5.95, 12, 1.2, ["SungHyun Lee · CSC 586 Data Mining Methods · December 2026", "Instructor: Dr. Debesh Jha · Individual project"], 17, RGBColor(0xC5, 0xD6, 0xE8))
 
 # 2 situation
 s = slide(2, "1 Context", "A model trained on past courses must work on a new one")
@@ -100,7 +105,7 @@ for i, (q, qq, ref) in enumerate(rows):
 tb(s, .7, 6.4, 12, .5, ["Answered one by one after the setup."], 18, GREY)
 
 # 4 data and task
-s = slide(4, "2 Setup", "Data and prediction task")
+s = slide(4, "2 Setup", "OULAD: predict who withdraws after day d, in 7 courses")
 for i, (num, lab) in enumerate((("7", "courses"), ("22", "offerings"), ("32,593", "student enrollments"))):
     b = box(s, .7 + i*4.15, 1.6, 3.7, 1.5, PALE); label(b, [[(num, True)], lab], 24, NAVY)
     b.text_frame.paragraphs[0].runs[0].font.size = Pt(44)
@@ -112,7 +117,7 @@ bullets(s, .7, 3.4, 11.95, 3.3, [
     [("Expect modest values (about 0.60–0.66): ", False), ("so the comparison under one fixed protocol is what matters.", True)]], 22)
 
 # 5 design diagram
-s = slide(5, "2 Setup", "How transfer is measured: mixed vs unseen courses")
+s = slide(5, "2 Setup", "Transfer is measured by holding out a whole course")
 codes = ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF", "GGG"]
 def row(y, name, mode):
     tb(s, .7, y - .02, 2.2, .5, [name], 20, NAVY, True)
@@ -131,7 +136,7 @@ bullets(s, .7, 4.85, 11.95, 1.5, [
     "Average of per-course AUCs (pooling would mix in base-rate differences). Tuning only inside training courses; shuffled-label AUC 0.49."], 20)
 
 # 6 representations
-s = slide(6, "2 Setup", "Four ways to describe a student")
+s = slide(6, "2 Setup", "We compare four ways to describe a student")
 cards = [("A  Summary (20)", "Totals per student, e.g. active-day ratio, missed assessments, studied credits.", BLUE),
          ("B  Course-relative (12)", "Same activity as a percentile among classmates of the same offering.", RED),
          ("C  Click matrix", "Clicks per student per day: the full raw activity record.", GREY),
@@ -187,7 +192,7 @@ bullets(s, 7.4, 1.5, 5.3, 4.9, [
 takeaway(s, "The click matrix holds little course-independent signal")
 
 # 10 practice
-s = slide(10, "3 Results · Use", "What the model can and cannot do in practice")
+s = slide(10, "3 Results · Use", "It can prioritise support, but not judge individuals")
 pic(s, "fig_r2_pr.png", .6, 1.45, 6.6)
 tb(s, .7, 5.75, 6.5, .4, ["Precision–recall analysis for imbalanced targets [8]"], 13, GREY)
 bullets(s, 7.4, 1.5, 5.3, 4.9, [
@@ -195,10 +200,10 @@ bullets(s, 7.4, 1.5, 5.3, 4.9, [
     "Accuracy misleading: predicting nobody scores 0.83",
     "Flag the top 20% of a course (day 28): precision 0.28 vs 0.17 by chance; finds 32% of students who withdraw",
     "Finds students who withdraw within 14 days, not later ones; in course GGG 74% of them look like students who stay"], 19)
-takeaway(s, "A support-prioritisation aid, not a judgement of individual students")
+takeaway(s, "Flagging the top 20% of a course: precision 0.28 vs 0.17 by chance")
 
 # 11 holds elsewhere
-s = slide(11, "3 Results · Checks", "Do the findings hold elsewhere? Additional tests")
+s = slide(11, "3 Results · Checks", "Elsewhere, the gap stays near zero and B does not help")
 box(s, .7, 1.5, 5.85, 4.5, WHITE, BLUE); box(s, 6.8, 1.5, 5.85, 4.5, WHITE, GREY)
 tb(s, .95, 1.65, 5.4, 4.2, [[("Two other course datasets", True)], "KDD Cup 2015 (39 courses) and XuetangX (19 courses); untuned, one seed (data: Zenodo record 5913337)",
     [("• Gap near zero again", True)], [("• Course-relative features (B) not better than summary features (A)", True)],
@@ -206,10 +211,10 @@ tb(s, .95, 1.65, 5.4, 4.2, [[("Two other course datasets", True)], "KDD Cup 2015
 tb(s, 7.05, 1.65, 5.4, 4.2, [[("Other checks on OULAD", True)], "• Meta-features, CORAL, course ensembles, trend features: up to +0.013 on A, none on B",
     "• SHAP [5]: schedule feature n_due rises 0.08 → 0.21 on a new course, which may explain why trees lose more",
     "• Subgroups (age, education, IMD): descriptive only"], 20, INK, after=12)
-takeaway(s, "Near-zero gap repeats; the course-relative gain does not")
+takeaway(s, "Supplementary check: different outcomes and features, untuned, one seed")
 
 # 12 conclusion
-s = slide(12, "4 Wrap-up", "Conclusion")
+s = slide(12, "4 Wrap-up", "Summary")
 b = box(s, .7, 1.45, 11.95, 1.05, NAVY)
 label(b, ["On these data, a tuned simple model transfers to a new course with little loss; the representations I tried add little."], 21, WHITE, True)
 for i, (q, a) in enumerate((("Q1", "Tuned LR loses almost nothing; trees about 0.02 AUC."),
