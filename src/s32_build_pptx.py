@@ -65,15 +65,10 @@ def pic(s, name, x, y, w): s.shapes.add_picture(str(R/"report"/name), Inches(x),
 # 1 title
 s = prs.slides.add_slide(blank); s.notes_slide.notes_text_frame.text = notes[1]
 s.background.fill.solid(); s.background.fill.fore_color.rgb = NAVY
-tb(s, .8, .7, 12, .5, ["EARLY WITHDRAWAL PREDICTION · OPEN UNIVERSITY DATA (OULAD)"], 17, LBLUE, True)
-tb(s, .8, 1.2, 12, 2.0, ["Early Warning for a New Course:", "How Much Is Lost, and What Helps?"], 48, WHITE, True, after=2)
-tb(s, .8, 3.25, 12, .6, ["Which student features transfer when a model meets a course it has never seen"], 22, RGBColor(0xDB, 0xE8, 0xF5))
-for i, (h, d, c) in enumerate((("Train on past courses", "outcomes known", WHITE), ("Test on an unseen course", "no outcomes yet", ORANGE), ("How much is lost?", "gap = mixed − unseen AUC", WHITE))):
-    b = box(s, .8 + i*4.1, 4.2, 3.4, 1.15, WHITE, c)
-    label(b, [[(h, True)], d], 18, INK)
-    if i < 2:
-        ar = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(4.28 + i*4.1), Inches(4.58), Inches(.4), Inches(.38)); ar.fill.solid(); ar.fill.fore_color.rgb = LBLUE; ar.line.fill.background()
-tb(s, .8, 5.95, 12, 1.2, ["SungHyun Lee · CSC 586 Data Mining Methods · December 2026", "Instructor: Dr. Debesh Jha · Individual project"], 17, RGBColor(0xC5, 0xD6, 0xE8))
+tb(s, .8, 1.3, 12, .5, ["EARLY WITHDRAWAL PREDICTION · OPEN UNIVERSITY DATA (OULAD)"], 17, LBLUE, True)
+tb(s, .8, 1.9, 12, 2.4, ["Early Warning for a New Course:", "How Much Is Lost, and What Helps?"], 50, WHITE, True, after=2)
+tb(s, .8, 4.3, 12, 1.2, ["Which student features transfer when a model meets a course it has never seen"], 24, RGBColor(0xDB, 0xE8, 0xF5))
+tb(s, .8, 5.8, 12, 1.2, ["SungHyun Lee · CSC 586 Data Mining Methods", "Instructor: Dr. Debesh Jha · Individual project"], 18, RGBColor(0xC5, 0xD6, 0xE8))
 
 # 2 situation
 s = slide(2, "1 Context", "A model trained on past courses must work on a new one")
@@ -208,7 +203,7 @@ box(s, .7, 1.5, 5.85, 4.5, WHITE, BLUE); box(s, 6.8, 1.5, 5.85, 4.5, WHITE, GREY
 tb(s, .95, 1.65, 5.4, 4.2, [[("Two other course datasets", True)], "KDD Cup 2015 (39 courses) and XuetangX (19 courses); untuned, one seed (data: Zenodo record 5913337)",
     [("• Gap near zero again", True)], [("• Course-relative features (B) not better than summary features (A)", True)],
     "Different outcome and features: a supplementary check, not a replication"], 20, INK, after=12)
-tb(s, 7.05, 1.65, 5.4, 4.2, [[("Other checks on OULAD", True)], "• Meta-features, CORAL, course ensembles, trend features: up to +0.013 on A, none on B",
+tb(s, 7.05, 1.65, 5.4, 4.2, [[("Other checks on OULAD", True)], "• Meta-features, CORAL [13], course ensembles, trend features: up to +0.013 on A, none on B",
     "• SHAP [5]: schedule feature n_due rises 0.08 → 0.21 on a new course, which may explain why trees lose more",
     "• Subgroups (age, education, IMD): descriptive only"], 20, INK, after=12)
 takeaway(s, "Supplementary check: different outcomes and features, untuned, one seed")
@@ -242,7 +237,8 @@ REFS2 = ["[7] J. Platt, “Probabilistic outputs for support vector machines and
  "[9] S. Boyer and K. Veeramachaneni, “Transfer learning for predictive models in massive open online courses,” in Proc. AIED, 2015, pp. 54–63.",
  "[10] S. Boyer and K. Veeramachaneni, “Robust predictive models on MOOCs: Transferring knowledge across courses,” in Proc. EDM, 2016.",
  "[11] M. Ding, Y. Wang, E. Hemberg and U.-M. O’Reilly, “Transfer learning using representation learning in massive open online courses,” in Proc. LAK, 2019, pp. 145–154.",
- "[12] V. Swamy, M. Marras and T. Käser, “Meta transfer learning for early success prediction in MOOCs,” in Proc. ACM L@S, 2022."]
+ "[12] V. Swamy, M. Marras and T. Käser, “Meta transfer learning for early success prediction in MOOCs,” in Proc. ACM L@S, 2022.",
+ "[13] B. Sun, J. Feng and K. Saenko, “Return of frustratingly easy domain adaptation,” in Proc. AAAI, 2016, pp. 2058–2065."]
 tb(s, .7, 1.5, 5.95, 5, REFS, 13, INK, after=7)
 tb(s, 6.85, 1.5, 5.85, 5, REFS2, 13, INK, after=7)
 tb(s, .7, 6.4, 12, .5, ["Additional datasets: KDD Cup 2015 and XuetangX, processed copies from Zenodo record 5913337."], 13, GREY)
