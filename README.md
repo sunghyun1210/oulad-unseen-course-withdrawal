@@ -69,7 +69,7 @@ Generated caches (`cache/`) are rebuilt by `s01_setup.py` and `s03_features.py`.
 .venv\Scripts\python.exe -m pytest tests -q
 ```
 
-Slides: `python src/s32_build_pptx.py` -> `slides/Lee_SungHyun_Slides.pptx` (speaker notes = `docs/presentation_script.md`) and the PDF export (needs PowerPoint on Windows).
+Slides: `slides/Lee_SungHyun_Slides.pptx` (PDF copy alongside).
 
 ## Settings actually used
 - Cutoffs d = 0, 14, 28, 56 in the main run (7 and 42 added later). Seed 42 (extensions repeat A and B with five seeds). Target = withdraws after day d. Scores and demographics are not features.

@@ -11,3 +11,5 @@ Graduate_Data_Mining_Projects_Final.pdf
 # recorded presentation (submitted via D2L, too large for the repository)
 Presentation.mp4
 report/preview_p*.png
+docs/presentation_script.md
+src/s32_build_pptx.py
