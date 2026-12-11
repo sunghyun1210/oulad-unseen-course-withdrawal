@@ -1,4 +1,4 @@
-# Presentation script (13 slides, about 1,310 words; roughly 9.4 minutes at 140 words/min plus pauses - read it aloud once to check the time)
+# Presentation script (13 slides, about 1,350 words; roughly 9.6 minutes at 140 words/min, about 8.7 at 155 at 140 words/min plus pauses - read it aloud once to check the time)
 Slides: slides/Lee_SungHyun_Slides.pptx (the same text is in each slide's speaker notes). Structure: Context (1-3) -> Setup (4-6) -> Results (7-11) -> Wrap-up (12), References (13). Each line is one sentence: a place to breathe or pause.
 
 **Slide 1 - Title**
@@ -14,13 +14,12 @@ And does a different way of describing students help?
 Here is the situation.
 A university knows who withdrew in past courses, so it trains a model on them.
 But the model is meant for a new course, where nobody has withdrawn yet.
-Studies usually test on random splits of students, so the model has already seen every course, and the results can look better than real use.
-My starting point is a recent benchmark by Lim, from 2026, on this Open University data.
-It tests fixed, untuned models on whole unseen courses.
+Random splits of students hide this problem, because the model has already seen every course.
+My starting point is Lim's 2026 benchmark on this Open University data.
 Its AUROC, a ranking score where higher is better, drops from 0.716 on mixed splits to 0.661 on unseen courses.
-It also found that adding assessment-submission features hurt, and suggested different assessment schedules as the reason, without testing it.
+Lim also found that submission features hurt, and suggested different assessment schedules as the reason, without testing it.
 I build on it: I tune the models, and ask which description of a student transfers.
-Earlier work on transfer across online courses, for example by Boyer and Veeramachaneni, is listed in the references at the end.
+Earlier work on transfer across online courses, such as Boyer and Veeramachaneni, is listed in the references at the end.
 So my question is: how much is lost, and what helps?
 
 **Slide 3 - Three questions**
@@ -78,8 +77,7 @@ Counted by offering, B wins 15 of 22.
 But the unit that matters for transfer is the course, and there B wins only 4 of 7, with a bootstrap interval that includes zero.
 So the effect is small and not established.
 The largest gain is in course GGG, whose first assessment is due late, on day 61.
-Finally, a cold-start test: in a new course there are few students on day one.
-Computing the percentiles from only 50 students gave the same gain.
+A cold-start test, with few students on day one: percentiles from only 50 students gave the same gain.
 
 **Slide 9 - Q3: compression**
 Question three: can compression keep the performance?
@@ -92,22 +90,18 @@ As a control, I applied PCA to the summary features themselves.
 The result is the same as before, so fewer features are not harmful in themselves.
 Inside the click matrix, only the main direction of variation carries signal; the next one mostly reflects the course.
 This is consistent with the click matrix holding little course-independent signal.
-Next: what can such a model do in practice?
 
 **Slide 10 - What it can do in practice**
 What can such a model do in practice?
-F1 is nearly uninformative, because flagging every student gives about the same F1.
-Accuracy is misleading, since predicting nobody scores 0.83.
+F1 is nearly uninformative, because flagging every student gives about the same F1, and accuracy is misleading, since predicting nobody scores 0.83.
 This precision-recall chart shows it: the A and B models stay above the dotted chance line, and the click-matrix models do not.
 A more useful view: if a course flags its top 20 percent of students at day 28, precision is 0.28 against 0.17 by chance, and 32 percent of the students who withdraw are found.
-The model finds students who withdraw within 14 days, but not those who withdraw later.
-In course GGG, 74 percent of the students who withdraw look like students who stay at day 28.
+But in course GGG, 74 percent of the students who withdraw look like students who stay at day 28.
 So it can help prioritise support, but it cannot judge individuals.
 
 **Slide 11 - Do the findings hold elsewhere?**
 I also checked whether these findings hold elsewhere.
-I ran the same protocol on two other course datasets: KDD Cup 2015, and XuetangX (쉬에탕 엑스).
-These runs were untuned, with one seed.
+I ran the same protocol on two other course datasets, untuned and with one seed: KDD Cup 2015, and XuetangX (쉬에탕 엑스).
 The gap was again near zero.
 But the course-relative features, B, were not better than the summary features, A.
 These datasets differ in outcome and features, so this is a supplementary check, not a replication.
@@ -116,22 +110,19 @@ They raised A by at most 0.013, and did not help B.
 Finally, SHAP (샵), which shows how much each feature contributes to a prediction, suggests why trees lose more.
 One schedule feature, n_due (엔 듀), which represents the number of assessments already due, becomes more important on a new course: from 0.08 to 0.21.
 These are associations, not causal tests.
-Subgroup results also differ by age, education and area deprivation, but I report them only descriptively.
 
 **Slide 12 - Conclusion**
 Let me return to the question in the title: how much is lost on a new course, and what helps?
-With a tuned logistic regression, almost nothing is lost.
-With tree models, about 0.02 AUC.
+With a tuned logistic regression, almost nothing; with tree models, about 0.02 AUC.
 Course-relative features help a little, but not reliably across courses.
 Compressing the click matrix does not help.
-So the practical message is modest.
-Start with a simple tuned model, and evaluate by holding out whole courses.
-Two limits to keep in mind: this is one institution with seven courses, and the other datasets were run untuned with one seed.
-The next steps follow from these limits.
-First, more courses and institutions: with only seven courses, the course-level result for Q2 stays uncertain.
-Second, time-ordered evaluation: a real new course comes later, but my held-out courses are not always later than the training courses.
-Third, a formal subgroup analysis: AUC and flag rates differed by age, education and area deprivation, but I could not test whether those differences are real, or fair.
-I would also rerun the other two datasets with tuning and more seeds.
+So the practical message is modest: start with a simple tuned model, and evaluate by holding out whole courses.
+Two limits: one institution with seven courses, and the other datasets were run untuned with one seed.
+These limits point to what I would do next.
+First, more courses and institutions. With only seven, I could not show whether the benefit of course-relative features holds up course by course.
+Second, time-ordered evaluation. In real use, a model trained on past terms is applied to the next one, but my held-out courses are not always later than the training courses.
+Third, a formal subgroup analysis. AUC and flag rates differed by age, education and area deprivation, but I could not test whether those differences are real, or unfair to some students. That matters before any use on real students.
+Finally, I would rerun the other two datasets with tuning and several seeds.
 Thank you.
 
 **Slide 13 - References**
