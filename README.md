@@ -89,4 +89,4 @@ Five seeds (A and B only, LR/LightGBM/RF), extra cutoffs d = 7 and 42, a fixed-c
 replication matches the mixed AUROC but not exactly the unseen AUROC or the PR-AUC finding.
 
 ## Use of AI tools
-I used an AI assistant (Anthropic's Claude) for parts of the coding, debugging, experiment runs, and the drafting and editing of the report; the AI did not do all of the work. I defined the research questions, the evaluation design and what to test, reviewed the code and results, decided what to report, and checked the reported numbers against the output files.
+I used an AI assistant (Anthropic's Claude) for parts of the coding, debugging, experiment runs, and the drafting and editing of the report. I defined the research questions, the evaluation design and what to test, reviewed the code and results, decided what to report, and checked the reported numbers against the output files.
