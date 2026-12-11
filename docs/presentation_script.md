@@ -12,25 +12,25 @@ Here is the situation.
 A university knows who withdrew in past courses, so it trains a model on them.
 But the model is meant for a new course, where nobody has withdrawn yet.
 Random splits of students hide this problem, because the model has already seen every course.
-My starting point is Lim's 2026 benchmark on Open University data.
-Its AUROC, a ranking score where higher is better, drops from 0.716 on mixed splits to 0.661 on unseen courses.
+My starting point is Lim (림)'s 2026 benchmark on Open University data.
+Its AUROC (에이유알오씨), a ranking score where higher is better, drops from 0.716 on mixed splits to 0.661 on unseen courses.
 Lim used fixed, untuned models, and found that features built from submissions hurt on new courses.
 The paper attributes this to different assessment schedules, but does not test it.
 I build on it by tuning the models, and by asking which description of a student transfers.
-Earlier work, such as Boyer and Veeramachaneni, is in the references.
+Earlier work, such as Boyer (보이어) and Veeramachaneni (비라마까네니), is in the references.
 
 **Slide 3 - Three questions**
 I ask three questions.
 How large is the loss on an unseen course, when the models are tuned?
 Which description of a student transfers best?
-And do fewer features, from PCA or LDA, keep the performance?
+And do fewer features, from PCA (피씨에이) or LDA (엘디에이), keep the performance?
 I answer them after the setup.
 
 **Slide 4 - Data and task**
-The data is the Open University Learning Analytics Dataset: seven courses, 22 offerings, and 32,593 enrollments.
+The data is the Open University Learning Analytics Dataset (OULAD, 오울라드): seven courses, 22 offerings, and 32,593 enrollments.
 An offering is one run of a course in a semester.
 At day d after the start, I predict which enrolled students will withdraw later, for cutoffs from day 0 to day 56.
-The metric is AUC: the chance that a student who withdraws is ranked above one who stays.
+The metric is AUC (에이유씨): the chance that a student who withdraws is ranked above one who stays.
 0.5 is random guessing, so what matters is comparing the options under the same protocol.
 
 **Slide 5 - How transfer is measured**
@@ -48,14 +48,14 @@ A is 20 summary features, such as active-day ratio, missed assessments and studi
 B has 12 course-relative features: instead of raw activity, it uses the student's percentile among classmates in the same offering.
 So 120 clicks can mean different things in a heavy course and a light one.
 B uses the unlabeled feature distribution of the test offering, never its outcomes.
-C is the full day-by-click matrix, and D compresses it with PCA, probabilistic PCA or LDA.
+C is the full day-by-click matrix, and D compresses it with PCA, probabilistic PCA (피피씨에이) or LDA.
 
 **Slide 7 - Q1: the gap**
 Question one: how large is the gap?
 This chart shows the gap, so lower is better.
 Blue is A, red is B; light shades are day 28, dark shades day 56.
 For tuned logistic regression, the gap is close to zero.
-For LightGBM and random forest, it is about 0.01 to 0.04.
+For LightGBM (라이트 지비엠) and random forest, it is about 0.01 to 0.04.
 Is that because the trees were tuned badly?
 I don't think so: with the model size fixed, a shallow forest has a gap of 0.002, and a deep one 0.025.
 And further tuning changed the AUC by at most 0.009.
@@ -67,8 +67,8 @@ In this chart, B, the top line, is slightly above A, the blue line.
 For logistic regression, B beats A by 0.018 AUC at day 28 and day 56, in all five seeds.
 Counted by offering, B wins 15 of 22, but the course is what matters for transfer, and there it wins only 4 of 7, with an interval that includes zero.
 So the effect is small and not established.
-For trees, the day-28 gain even reverses at day 56.
-It is largest in course GGG, whose first assessment is due late, on day 61.
+For trees, the gain at day 28 reverses at day 56.
+It is largest in course GGG (지지지), whose first assessment is due late, on day 61.
 In a cold-start test, with few students on day one, percentiles from only 50 students gave the same gain.
 
 **Slide 9 - Q3: compression**
@@ -93,10 +93,10 @@ So the model can help prioritise support, but it cannot judge individuals.
 
 **Slide 11 - Do the findings hold elsewhere?**
 I also checked whether this holds elsewhere.
-On two other course datasets, KDD Cup 2015 and XuetangX (쉬에탕 엑스), run untuned with one seed, the gap was again near zero.
+On two other course datasets, KDD Cup (케이디디 컵) 2015 and XuetangX (쉬에탕 엑스), run untuned with one seed, the gap was again near zero.
 But the course-relative features, B, were not better than the summary features, A.
 They differ in outcome and features, so this is not a replication.
-On OULAD, I also tried four more ideas to improve B, such as CORAL, which aligns feature distributions between courses.
+On OULAD, I also tried four more ideas to improve B, such as CORAL (코럴), which aligns feature distributions between courses.
 None of them helped.
 SHAP (샵), which shows how much each feature contributes to a prediction, suggests why trees lose more.
 The feature n_due (엔 듀), which represents the number of assessments already due, gains weight on a new course, from 0.08 to 0.21.
