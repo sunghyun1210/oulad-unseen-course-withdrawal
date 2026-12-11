@@ -16,7 +16,7 @@ ORANGE = RGBColor(0xE8, 0x8A, 0x1A); WHITE = RGBColor(255, 255, 255); LBLUE = RG
 
 notes = {int(m.group(1)): m.group(2).strip() for m in re.finditer(
     r"\*\*Slide (\d+)[^\n]*\n(.*?)(?=\n\n\*\*Slide|\Z)", (R/"docs/presentation_script.md").read_text(encoding="utf-8"), re.S)}
-assert len(notes) == 12
+assert len(notes) == 13
 prs = Presentation(); prs.slide_width = Inches(13.333); prs.slide_height = Inches(7.5)
 blank = prs.slide_layouts[6]
 
@@ -49,7 +49,7 @@ def label(b, paras, size=18, color=INK, bold=False, align=PP_ALIGN.CENTER):
         for txt, bb in (p if isinstance(p, list) else [(p, bold)]):
             r = para.add_run(); r.text = txt; r.font.size = Pt(size); r.font.bold = bb; r.font.color.rgb = color; r.font.name = "Calibri"
 
-TOTAL = 12
+TOTAL = 13
 def slide(n, section, title):
     s = prs.slides.add_slide(blank); s.notes_slide.notes_text_frame.text = notes[n]
     tb(s, .7, .3, 8, .35, [section.upper()], 13, BLUE, True)
@@ -79,12 +79,12 @@ for i, (h, d, c) in enumerate(steps):
         a = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(4.28 + i*4.15), Inches(1.95), Inches(.5), Inches(.4)); a.fill.solid(); a.fill.fore_color.rgb = NAVY; a.line.fill.background()
 tb(s, .7, 3.0, 11.95, .8, [[("• Usual evaluation: ", True), ("random split of students across all courses. The model has already seen every course, so results may look better than real use.", False)]], 19)
 b = box(s, .7, 3.85, 11.95, 1.85, PALE)
-label(b, [[("Starting point: Lim (2026), benchmark on OULAD", True)],
+label(b, [[("Starting point: Lim (2026) [1], benchmark on OULAD", True)],
           "• Fixed, untuned models tested on whole unseen courses (day 28)",
           [("• AUROC ", False), ("0.716 on mixed splits → 0.661 on unseen courses", True)],
           "• Adding submission features hurt; attributed to different assessment schedules, but not tested",
           [("This project: ", True), ("tuned models, and which student representation transfers", False)]], 17, INK, False, PP_ALIGN.LEFT)
-tb(s, .7, 5.75, 11.95, .5, ["Related work on cross-course transfer: Boyer & Veeramachaneni; Ding et al.; Swamy et al."], 15, GREY)
+tb(s, .7, 5.75, 11.95, .5, ["Related work on cross-course transfer: Boyer & Veeramachaneni [9], [10]; Ding et al. [11]; Swamy et al. [12]"], 15, GREY)
 takeaway(s, "Question: how much is lost on an unseen course, and which features help?")
 
 # 3 questions
@@ -104,10 +104,11 @@ s = slide(4, "2 Setup", "Data and prediction task")
 for i, (num, lab) in enumerate((("7", "courses"), ("22", "offerings"), ("32,593", "student enrollments"))):
     b = box(s, .7 + i*4.15, 1.6, 3.7, 1.5, PALE); label(b, [[(num, True)], lab], 24, NAVY)
     b.text_frame.paragraphs[0].runs[0].font.size = Pt(44)
-bullets(s, .7, 3.4, 11.95, 3, [
+bullets(s, .7, 3.4, 11.95, 3.3, [
+    [("Data: ", True), ("Open University Learning Analytics Dataset (OULAD) [2]", False)],
     [("Offering: ", True), ("one run of a course in a given semester.", False)],
     [("Task: ", True), ("at day d after the start, which students still enrolled will withdraw later? Cutoffs d = 0, 7, 14, 28, 42, 56.", False)],
-    [("Metric: AUC", True), (" = chance that a student who leaves is ranked above one who stays. 0.5 = random guess, 1.0 = perfect.", False)],
+    [("Metric: AUC", True), (" = chance that a student who withdraws is ranked above one who stays. 0.5 = random guess, 1.0 = perfect.", False)],
     [("Expect modest values (about 0.60–0.66): ", False), ("so the comparison under one fixed protocol is what matters.", True)]], 22)
 
 # 5 design diagram
@@ -134,14 +135,14 @@ s = slide(6, "2 Setup", "Four ways to describe a student")
 cards = [("A  Summary (20)", "Totals per student, e.g. active-day ratio, missed assessments, studied credits.", BLUE),
          ("B  Course-relative (12)", "Same activity as a percentile among classmates of the same offering.", RED),
          ("C  Click matrix", "Clicks per student per day: the full raw activity record.", GREY),
-         ("D  Compressed", "PCA, probabilistic PCA or LDA applied to C.", ORANGE)]
+         ("D  Compressed", "PCA, probabilistic PCA [6] or LDA applied to C.", ORANGE)]
 for i, (h, d, c) in enumerate(cards):
     x = .7 + i*3.02
     b = box(s, x, 1.6, 2.85, 2.35, WHITE, c); label(b, [[(h, True)], d], 17, INK)
 b = box(s, .7, 4.25, 11.95, 1.55, PALE)
 label(b, [[("Why B? ", True), ("120 clicks means different things in a heavy course and a light one. Illustration: 120 clicks = 40th percentile in one course, 90th in another.", False)],
           [("B uses the unlabeled feature distribution of the test offering, never its outcomes.", True)]], 19, INK, False, PP_ALIGN.LEFT)
-tb(s, .7, 6.1, 12, .5, ["Models: logistic regression (LR), LightGBM, random forest (RF), tuned inside the training courses."], 18, GREY)
+tb(s, .7, 6.1, 12, .5, ["Models: logistic regression (LR), LightGBM [4], random forest (RF) [3], tuned inside the training courses."], 18, GREY)
 
 # 7 Q1 chart
 s = slide(7, "3 Results · Q1", "Q1: the gap is near zero for LR, about 0.02 for trees")
@@ -188,21 +189,22 @@ takeaway(s, "The click matrix holds little course-independent signal")
 # 10 practice
 s = slide(10, "3 Results · Use", "What the model can and cannot do in practice")
 pic(s, "fig_r2_pr.png", .6, 1.45, 6.6)
+tb(s, .7, 5.75, 6.5, .4, ["Precision–recall analysis for imbalanced targets [8]"], 13, GREY)
 bullets(s, 7.4, 1.5, 5.3, 4.9, [
     "F1 ≈ flag-everyone F1 (0.288 vs 0.26–0.31): nearly uninformative",
     "Accuracy misleading: predicting nobody scores 0.83",
-    "Flag the top 20% of a course (day 28): precision 0.28 vs 0.17 by chance; finds 32% of leavers",
-    "Finds leavers within 14 days, not later ones; in course GGG 74% of leavers look like stayers"], 19)
+    "Flag the top 20% of a course (day 28): precision 0.28 vs 0.17 by chance; finds 32% of students who withdraw",
+    "Finds students who withdraw within 14 days, not later ones; in course GGG 74% of them look like students who stay"], 19)
 takeaway(s, "A support-prioritisation aid, not a judgement of individual students")
 
 # 11 holds elsewhere
 s = slide(11, "3 Results · Checks", "Do the findings hold elsewhere? Additional tests")
 box(s, .7, 1.5, 5.85, 4.5, WHITE, BLUE); box(s, 6.8, 1.5, 5.85, 4.5, WHITE, GREY)
-tb(s, .95, 1.65, 5.4, 4.2, [[("Two other course datasets", True)], "KDD Cup 2015 (39 courses) and XuetangX (19 courses); untuned, one seed",
+tb(s, .95, 1.65, 5.4, 4.2, [[("Two other course datasets", True)], "KDD Cup 2015 (39 courses) and XuetangX (19 courses); untuned, one seed (data: Zenodo record 5913337)",
     [("• Gap near zero again", True)], [("• Course-relative features (B) not better than summary features (A)", True)],
     "Different outcome and features: a supplementary check, not a replication"], 20, INK, after=12)
 tb(s, 7.05, 1.65, 5.4, 4.2, [[("Other checks on OULAD", True)], "• Meta-features, CORAL, course ensembles, trend features: up to +0.013 on A, none on B",
-    "• SHAP: schedule feature n_due rises 0.08 → 0.21 on a new course, which may explain why trees lose more",
+    "• SHAP [5]: schedule feature n_due rises 0.08 → 0.21 on a new course, which may explain why trees lose more",
     "• Subgroups (age, education, IMD): descriptive only"], 20, INK, after=12)
 takeaway(s, "Near-zero gap repeats; the course-relative gain does not")
 
@@ -219,8 +221,26 @@ for i, (q, a) in enumerate((("Q1", "Tuned LR loses almost nothing; trees about 0
 b = box(s, 7.75, 2.75, 4.9, 1.45, WHITE, NAVY)
 label(b, [[("So what: ", True), ("start with a simple tuned model, and evaluate by holding out whole courses.", False)]], 19, INK, False, PP_ALIGN.LEFT)
 tb(s, 7.75, 4.4, 4.9, 1.8, [[("Limits: ", True), ("one institution, 7 courses; other datasets untuned, one seed.", False)],
-    [("Next: ", True), ("more courses, time-ordered evaluation, subgroup analysis.", False)]], 16, GREY, after=6)
+    [("Next: ", True), ("more courses (Q2 is uncertain with 7); time-ordered evaluation (held-out courses are not always later); formal subgroup analysis (AUC and flag rates differ by group).", False)]], 15, GREY, after=6)
 tb(s, .7, 6.55, 11, .4, ["AI-tool use is stated in the report. Code, seeds, versions: README."], 13, GREY)
+
+# 13 references
+s = slide(13, "4 Wrap-up", "References")
+REFS = ["[1] M. Lim, “Student-disjoint cross-module benchmarking for calibrated early warning in online learning,” Int. J. Adv. Comput. Sci. Appl. (IJACSA), vol. 17, no. 9, pp. 617–623, 2026.",
+ "[2] J. Kuzilek, M. Hlosta, and Z. Zdrahal, “Open University Learning Analytics dataset,” Scientific Data, vol. 4, Art. no. 170171, 2017.",
+ "[3] F. Pedregosa et al., “Scikit-learn: Machine learning in Python,” J. Mach. Learn. Res., vol. 12, pp. 2825–2830, 2011.",
+ "[4] G. Ke et al., “LightGBM: A highly efficient gradient boosting decision tree,” in Proc. NeurIPS, 2017, pp. 3146–3154.",
+ "[5] S. M. Lundberg and S.-I. Lee, “A unified approach to interpreting model predictions,” in Proc. NeurIPS, 2017, pp. 4765–4774.",
+ "[6] M. E. Tipping and C. M. Bishop, “Probabilistic principal component analysis,” J. R. Stat. Soc. B, vol. 61, no. 3, pp. 611–622, 1999."]
+REFS2 = ["[7] J. Platt, “Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods,” in Advances in Large Margin Classifiers, MIT Press, 1999, pp. 61–74.",
+ "[8] T. Saito and M. Rehmsmeier, “The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets,” PLoS ONE, vol. 10, no. 3, e0118432, 2015.",
+ "[9] S. Boyer and K. Veeramachaneni, “Transfer learning for predictive models in massive open online courses,” in Proc. AIED, 2015, pp. 54–63.",
+ "[10] S. Boyer and K. Veeramachaneni, “Robust predictive models on MOOCs: Transferring knowledge across courses,” in Proc. EDM, 2016.",
+ "[11] M. Ding, Y. Wang, E. Hemberg and U.-M. O’Reilly, “Transfer learning using representation learning in massive open online courses,” in Proc. LAK, 2019, pp. 145–154.",
+ "[12] V. Swamy, M. Marras and T. Käser, “Meta transfer learning for early success prediction in MOOCs,” in Proc. ACM L@S, 2022."]
+tb(s, .7, 1.5, 5.95, 5, REFS, 13, INK, after=7)
+tb(s, 6.85, 1.5, 5.85, 5, REFS2, 13, INK, after=7)
+tb(s, .7, 6.4, 12, .5, ["Additional datasets: KDD Cup 2015 and XuetangX, processed copies from Zenodo record 5913337."], 13, GREY)
 
 import os
 OUT = pathlib.Path(os.environ.get("S32_OUT", R / "slides"))   # set S32_OUT to build elsewhere (e.g. when the file is open in PowerPoint)

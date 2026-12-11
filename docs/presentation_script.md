@@ -1,5 +1,5 @@
-# Presentation script (12 slides, about 1,280 words; roughly 9.1 minutes at 140 words/min plus pauses - read it aloud once to check the time)
-Slides: slides/Lee_SungHyun_Slides.pptx (the same text is in each slide's speaker notes). Structure: Context (1-3) -> Setup (4-6) -> Results (7-11) -> Wrap-up (12). Each line is one sentence: a place to breathe or pause.
+# Presentation script (13 slides, about 1,310 words; roughly 9.4 minutes at 140 words/min plus pauses - read it aloud once to check the time)
+Slides: slides/Lee_SungHyun_Slides.pptx (the same text is in each slide's speaker notes). Structure: Context (1-3) -> Setup (4-6) -> Results (7-11) -> Wrap-up (12), References (13). Each line is one sentence: a place to breathe or pause.
 
 **Slide 1 - Title**
 Hello, I'm SungHyun Lee.
@@ -20,6 +20,7 @@ It tests fixed, untuned models on whole unseen courses.
 Its AUROC, a ranking score where higher is better, drops from 0.716 on mixed splits to 0.661 on unseen courses.
 It also found that adding assessment-submission features hurt, and suggested different assessment schedules as the reason, without testing it.
 I build on it: I tune the models, and ask which description of a student transfers.
+Earlier work on transfer across online courses, for example by Boyer and Veeramachaneni, is listed in the references at the end.
 So my question is: how much is lost, and what helps?
 
 **Slide 3 - Three questions**
@@ -35,7 +36,7 @@ It has seven courses, 22 offerings, and 32,593 student enrollments.
 An offering is one run of a course in a given semester.
 The task is this: at day d after the course starts, which students still enrolled will withdraw later?
 I test cutoffs from day 0 to day 56.
-The main metric is AUC: the chance that a student who leaves is ranked above one who stays.
+The main metric is AUC: the chance that a student who withdraws is ranked above one who stays.
 A value of 0.5 is random guessing.
 The values here are modest, around 0.6 to 0.65, so what matters is comparing the options under the same protocol.
 
@@ -98,9 +99,9 @@ What can such a model do in practice?
 F1 is nearly uninformative, because flagging every student gives about the same F1.
 Accuracy is misleading, since predicting nobody scores 0.83.
 This precision-recall chart shows it: the A and B models stay above the dotted chance line, and the click-matrix models do not.
-A more useful view: if a course flags its top 20 percent of students at day 28, precision is 0.28 against 0.17 by chance, and 32 percent of leavers are found.
-The model finds students who leave within 14 days, but not later leavers.
-In course GGG, 74 percent of leavers look like stayers at day 28.
+A more useful view: if a course flags its top 20 percent of students at day 28, precision is 0.28 against 0.17 by chance, and 32 percent of the students who withdraw are found.
+The model finds students who withdraw within 14 days, but not those who withdraw later.
+In course GGG, 74 percent of the students who withdraw look like students who stay at day 28.
 So it can help prioritise support, but it cannot judge individuals.
 
 **Slide 11 - Do the findings hold elsewhere?**
@@ -126,5 +127,12 @@ Compressing the click matrix does not help.
 So the practical message is modest.
 Start with a simple tuned model, and evaluate by holding out whole courses.
 Two limits to keep in mind: this is one institution with seven courses, and the other datasets were run untuned with one seed.
-Next steps are more courses, time-ordered evaluation, and a subgroup analysis.
+The next steps follow from these limits.
+First, more courses and institutions: with only seven courses, the course-level result for Q2 stays uncertain.
+Second, time-ordered evaluation: a real new course comes later, but my held-out courses are not always later than the training courses.
+Third, a formal subgroup analysis: AUC and flag rates differed by age, education and area deprivation, but I could not test whether those differences are real, or fair.
+I would also rerun the other two datasets with tuning and more seeds.
 Thank you.
+
+**Slide 13 - References**
+(No narration. Leave this slide on screen for a few seconds after "Thank you". The same sources are cited in the report.)
